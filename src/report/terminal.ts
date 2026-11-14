@@ -36,7 +36,8 @@ export function renderTerminal(result: Result, opts: { color?: boolean; width?: 
   const failures = result.checks.filter(c => c.verdict === 'fail').length
   const prompts = opts.detail || failures <= 3
   const paint = (code: number, text: string) => opts.color ? `\x1b[${code}m${text}\x1b[0m` : text
-  const width = Math.min(opts.width ?? 100, 110) - PAD.length
+  // Some terminals report a width of 0. Anything under 60 columns is treated as unknown.
+  const width = Math.min(opts.width && opts.width >= 60 ? opts.width : 100, 110) - PAD.length
   const out: string[] = []
 
   out.push(paint(1, 'badday ' + result.tool.version) + '  ' + result.target, '', paint(1, headline(result.checks)), '')

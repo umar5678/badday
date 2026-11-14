@@ -12,7 +12,8 @@
     "test": "node scripts/test-client.mjs && node scripts/test.mjs",
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
-    "report:sample": "node scripts/sample-report.mjs"
+    "report:sample": "node scripts/sample-report.mjs",
+    "prepublishOnly": "node scripts/build.mjs"
   },
   "bin": {
     "badday": "dist/cli.js"
@@ -31,5 +32,20 @@
     "@types/node": "^26.6.6",
     "esbuild": "^0.28.2",
     "typescript": "^7.0.2"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/umar5678/badday.git"
+  },
+  "homepage": "https://github.com/umar5678/badday#readme",
+  "keywords": [
+    "api",
+    "testing",
+    "idempotency",
+    "webhooks",
+    "security",
+    "cli",
+    "http",
+    "backend"
+  ]
 }
