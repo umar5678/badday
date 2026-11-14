@@ -1,0 +1,13 @@
+{
+  "name": "badday",
+  "version": "0.1.0",
+  "description": "Give your backend a bad day before production does.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "report:sample": "node scripts/sample-report.mjs"
+  }
+}

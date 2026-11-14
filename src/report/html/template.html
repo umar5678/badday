@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>badday report</title>
+<script>
+(function () {
+  var t
+  try { t = localStorage.getItem('badday-theme') } catch (e) {}
+  if (t !== 'light' && t !== 'dark') {
+    t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  }
+  document.documentElement.dataset.theme = t
+})()
+</script>
+<style>
+:root {
+  --bg: #f6f5f1; --panel: #ffffff; --ink: #1b1a17; --muted: #6b675e; --line: #e2dfd6;
+  --code-bg: #f1efe9;
+  --fail: #b92d1b; --fail-bg: #fbeae6;
+  --pass: #1c7448; --pass-bg: #e4f2e9;
+  --warning: #8f5a00; --warning-bg: #faefd6;
+  --skip: #6b675e; --skip-bg: #eceae4;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+:root[data-theme="dark"] {
+  --bg: #141412; --panel: #1d1c19; --ink: #ecebe6; --muted: #a09b8f; --line: #33312b;
+  --code-bg: #171614;
+  --fail: #ff806c; --fail-bg: #3a1b16;
+  --pass: #62cf96; --pass-bg: #15301f;
+  --warning: #f0b64a; --warning-bg: #3a2c10;
+  --skip: #a09b8f; --skip-bg: #2a2925;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.55 var(--sans);
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+code, pre { font-family: var(--mono); font-size: 12.5px; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+
+.top { display: flex; align-items: center; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.brand { font: 700 17px var(--mono); letter-spacing: -0.02em; }
+.brand i { font-style: normal; color: var(--fail); }
+.meta { color: var(--muted); font-size: 13px; flex: 1; min-width: 220px; }
+.meta code { color: var(--ink); }
+.theme { background: none; border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; font-size: 13px; color: var(--muted); }
+.theme:hover { color: var(--ink); border-color: var(--muted); }
+
+.sample { margin: 18px 0 0; padding: 8px 12px; border: 1px dashed var(--warning); border-radius: 6px; color: var(--warning); background: var(--warning-bg); font-size: 13px; }
+
+h1 { font: 400 clamp(28px, 5vw, 44px)/1.15 var(--serif); letter-spacing: -0.01em; margin: 36px 0 28px; }
+h1 .fail { color: var(--fail); } h1 .pass { color: var(--pass); }
+h1 .warning { color: var(--warning); } h1 .not-configured { color: var(--skip); }
+
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 9px 14px; margin-bottom: -1px; color: var(--muted); white-space: nowrap; }
+.tabs button:hover { color: var(--ink); }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
+
+.packs { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 24px 0 8px; }
+.pack { text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.pack:hover { border-color: var(--muted); }
+.pack[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.pack b { display: block; font-size: 15px; }
+.pack small { color: var(--muted); font-size: 12.5px; }
+.bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; margin: 12px 0 10px; gap: 2px; }
+.bar span { display: block; }
+.bar .fail { background: var(--fail); } .bar .pass { background: var(--pass); }
+.bar .warning { background: var(--warning); } .bar .not-configured { background: var(--skip); opacity: .5; }
+.pack .counts { font-size: 13px; }
+.pack .counts span { margin-right: 10px; white-space: nowrap; }
+.filter-note { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+.filter-note button { background: none; border: 0; padding: 0; text-decoration: underline; color: var(--ink); }
+
+h2 { font: 600 13px var(--sans); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 36px 0 12px; }
+h3 { font: 600 13px var(--sans); color: var(--muted); margin: 18px 0 6px; }
+
+.fail { --v: var(--fail); --v-bg: var(--fail-bg); }
+.pass { --v: var(--pass); --v-bg: var(--pass-bg); }
+.warning { --v: var(--warning); --v-bg: var(--warning-bg); }
+.not-configured { --v: var(--skip); --v-bg: var(--skip-bg); }
+.badge { display: inline-block; font: 700 11px var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--v); background: var(--v-bg); border-radius: 4px; padding: 3px 7px; white-space: nowrap; }
+
+details > summary { list-style: none; cursor: pointer; }
+details > summary::-webkit-details-marker { display: none; }
+
+.check { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--v); border-radius: 10px; margin: 0 0 12px; }
+.check > summary { display: grid; grid-template-columns: 96px 1fr 20px; gap: 4px 14px; padding: 16px 18px; align-items: start; }
+.check > summary .badge { justify-self: start; margin-top: 4px; }
+.check .title { font: 400 21px/1.3 var(--serif); }
+.check .sum { grid-column: 2; color: var(--muted); }
+.check .tags { grid-column: 2; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.check .tags code { color: var(--ink); }
+.chev { grid-column: 3; grid-row: 1; color: var(--muted); transition: transform .15s; justify-self: end; margin-top: 4px; }
+details[open] > summary .chev { transform: rotate(90deg); }
+.check .body { padding: 4px 18px 18px 128px; }
+.check.target { box-shadow: 0 0 0 2px var(--v); }
+
+.check.compact { margin: 0; border-radius: 0; border-width: 0 0 1px 0; border-left: 0; background: none; }
+.check.compact > summary { padding: 9px 4px; grid-template-columns: 96px 1fr auto 20px; align-items: center; }
+.check.compact .title { font: 15px/1.4 var(--sans); }
+.check.compact .name { font-size: 12px; color: var(--muted); }
+.check.compact .chev { grid-column: 4; margin-top: 0; }
+.check.compact .badge { margin-top: 0; }
+.check.compact .body { padding: 0 4px 14px 114px; }
+.check.compact .body .sum { color: var(--muted); margin: 0 0 8px; }
+.group { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 2px 14px; }
+.group .check.compact:last-child { border-bottom: 0; }
+
+.facts { border-collapse: collapse; margin: 0 0 16px; font-size: 14px; }
+.facts th { text-align: left; font-weight: 400; color: var(--muted); padding: 3px 24px 3px 0; font-size: 12.5px; }
+.facts td { padding: 3px 24px 3px 0; }
+.facts td.got { color: var(--v); font-weight: 600; }
+
+.timeline { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin: 0 0 16px; }
+.ex { border-bottom: 1px solid var(--line); }
+.ex:last-of-type { border-bottom: 0; }
+.ex > summary { display: grid; grid-template-columns: 70px 56px minmax(120px, 1.2fr) 44px 2fr; gap: 10px; padding: 7px 12px; font: 12.5px var(--mono); align-items: baseline; }
+.ex > summary:hover { background: var(--code-bg); }
+.ex .at, .ex .actor { color: var(--muted); }
+.ex .status { font-weight: 700; }
+.ex .note { font-family: var(--sans); color: var(--muted); }
+.ex .raw { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); border-top: 1px solid var(--line); }
+.ex .raw > div { background: var(--code-bg); padding: 10px 12px; min-width: 0; }
+.ex .raw b { font: 600 11px var(--sans); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+pre { margin: 6px 0 0; white-space: pre-wrap; word-break: break-word; }
+.more { display: block; width: 100%; background: var(--code-bg); border: 0; border-top: 1px solid var(--line); padding: 7px; font-size: 13px; color: var(--muted); }
+.more:hover { color: var(--ink); }
+
+.fix { background: var(--code-bg); border-radius: 8px; padding: 12px 14px; margin: 0 0 14px; }
+.fix-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.fix-head b { font-size: 13px; }
+.fix p { margin: 8px 0 0; font-size: 14px; white-space: pre-wrap; }
+.btn { background: var(--ink); color: var(--bg); border: 0; border-radius: 6px; padding: 6px 12px; font-size: 13px; font-weight: 600; }
+.btn:hover { opacity: .85; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12.5px; color: var(--muted); }
+.chip { background: none; border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; font-size: 12px; color: var(--muted); }
+.chip:hover { color: var(--ink); border-color: var(--muted); }
+
+.draft { margin: 24px 0 0; padding: 10px 14px; border: 1px solid var(--warning); border-radius: 8px; background: var(--warning-bg); color: var(--warning); font-weight: 600; font-size: 14px; }
+.lede { font: 400 22px/1.4 var(--serif); margin: 20px 0 8px; max-width: 46em; }
+.control { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--v); border-radius: 10px; margin: 0 0 12px; padding: 14px 18px; }
+.control-head { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.control-head code { font-size: 14px; font-weight: 700; }
+.control-head .ctitle { flex: 1; min-width: 180px; }
+.rows { margin: 10px 0 0; border-top: 1px solid var(--line); }
+.row { display: grid; grid-template-columns: 96px 1fr auto; gap: 14px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 7px 0; align-items: center; }
+.row:last-child { border-bottom: 0; padding-bottom: 0; }
+.row:hover .rt { text-decoration: underline; }
+.row code { color: var(--muted); font-size: 12px; }
+.person { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px 14px 36px; margin: 0; columns: 2 280px; }
+.person li { margin: 2px 0; break-inside: avoid; }
+.hint { color: var(--muted); font-size: 13.5px; margin: 0 0 10px; max-width: 52em; }
+
+footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); margin-top: 48px; padding: 18px 0 40px; }
+
+@media (max-width: 640px) {
+  .check > summary, .check.compact > summary { grid-template-columns: 1fr 20px; }
+  .check .sum, .check .tags { grid-column: 1 / -1; }
+  .check .title { grid-column: 1; }
+  .chev, .check.compact .chev { grid-column: 2; grid-row: 1; }
+  .check.compact .name { grid-column: 1; }
+  .check .body, .check.compact .body { padding-left: 18px; }
+  .check.compact .body { padding-left: 4px; }
+  .ex > summary { grid-template-columns: 60px 1fr 40px; }
+  .ex .actor, .ex .note { display: none; }
+  .ex .raw { grid-template-columns: 1fr; }
+  .row { grid-template-columns: 1fr; gap: 2px; }
+}
+@media print {
+  .theme, .tabs, .btn, .more, .chev { display: none; }
+  body { background: #fff; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">bad<i>day</i></div>
+    <div class="meta" id="meta"></div>
+    <button class="theme" id="theme" type="button"></button>
+  </header>
+  <noscript><p>This report needs JavaScript to draw its results. The data is in the page source, in the element with the id badday-result.</p></noscript>
+  <p class="sample" id="sample" hidden>Sample report. Every result on this page is invented to show the layout.</p>
+  <h1 id="headline"></h1>
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+  <main id="view"></main>
+  <footer id="foot"></footer>
+</div>
+
+<script type="application/json" id="badday-result">__BADDAY_RESULT__</script>
+<script>
+const R = JSON.parse(document.getElementById('badday-result').textContent)
+
+const VERDICTS = {
+  'fail': { label: 'Broken', heading: 'Broken promises', one: 'broken' },
+  'warning': { label: 'Warning', heading: 'Warnings', one: 'warning' },
+  'not-configured': { label: 'Not tested', heading: 'Not tested', one: 'not tested' },
+  'pass': { label: 'Kept', heading: 'Kept promises', one: 'kept' },
+}
+const ORDER = ['fail', 'warning', 'not-configured', 'pass']
+const CONTROL_LABEL = { 'fail': 'Failing evidence', 'warning': 'Warning', 'not-configured': 'Not tested', 'pass': 'Passing evidence' }
+
+const state = { tab: 'results', pack: null }
+const packTitle = Object.fromEntries(R.packs.map(p => [p.id, p.title]))
+const standardById = Object.fromEntries(R.standards.map(s => [s.id, s]))
+
+// Every value from the result document goes into the page as a text node.
+// A response body is hostile input, so nothing here sets innerHTML.
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag)
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue
+    if (k === 'class') el.className = v
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v)
+    else el.setAttribute(k, v === true ? '' : v)
+  }
+  for (const kid of kids.flat(3)) {
+    if (kid == null || kid === false) continue
+    el.append(kid.nodeType ? kid : document.createTextNode(String(kid)))
+  }
+  return el
+}
+
+function count(checks) {
+  const c = { 'fail': 0, 'warning': 0, 'not-configured': 0, 'pass': 0 }
+  for (const k of checks) c[k.verdict]++
+  return c
+}
+
+function drawTop() {
+  const when = new Date(R.startedAt)
+  const meta = document.getElementById('meta')
+  meta.append(
+    h('code', {}, R.target), ' · ',
+    when.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }), ' · ',
+    (R.durationMs / 1000).toFixed(1) + ' s · ',
+    'created ' + R.records.created + ' records, deleted ' + R.records.deleted,
+    R.records.left ? ', left ' + R.records.left + ' behind' : '',
+  )
+  document.title = 'badday report, ' + R.target
+  document.getElementById('sample').hidden = !R.sample
+
+  const c = count(R.checks)
+  const parts = [c.fail
+    ? [c.fail + (c.fail === 1 ? ' promise broken' : ' promises broken'), 'fail']
+    : ['No promises broken', 'pass']]
+  parts.push([c.pass + ' kept', 'pass'])
+  if (c.warning) parts.push([c.warning + (c.warning === 1 ? ' warning' : ' warnings'), 'warning'])
+  if (c['not-configured']) parts.push([c['not-configured'] + ' not tested', 'not-configured'])
+  const h1 = document.getElementById('headline')
+  parts.forEach(([text, cls], i) => h1.append(h('span', { class: cls }, text), i < parts.length - 1 ? ', ' : '.'))
+
+  document.getElementById('foot').append(
+    'Made by ' + R.tool.name + ' ' + R.tool.version + '. ',
+    'This report shows evidence for the controls a tool can test over HTTP. It says nothing about the rest of an organisation.',
+  )
+
+  const btn = document.getElementById('theme')
+  const label = () => { btn.textContent = document.documentElement.dataset.theme === 'dark' ? 'Light theme' : 'Dark theme' }
+  btn.addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'
+    document.documentElement.dataset.theme = next
+    try { localStorage.setItem('badday-theme', next) } catch (e) {}
+    label()
+  })
+  label()
+}
+
+function drawTabs() {
+  const tabs = document.getElementById('tabs')
+  tabs.replaceChildren(...[{ id: 'results', short: 'Results' }, ...R.standards].map(t =>
+    h('button', {
+      type: 'button', role: 'tab', 'aria-selected': String(state.tab === t.id),
+      onclick: () => { state.tab = t.id; draw() },
+    }, t.short)))
+}
+
+function facts(c) {
+  const f = c.evidence && c.evidence.facts
+  if (!f || !f.length) return null
+  return h('table', { class: 'facts' },
+    h('tr', {}, h('th', {}), h('th', {}, 'A correct backend'), h('th', {}, 'Your backend')),
+    f.map(x => h('tr', {}, h('td', {}, x.label), h('td', {}, x.expected), h('td', { class: 'got' }, x.actual))))
+}
+
+function bodyText(b) {
+  if (b == null || b === '') return ''
+  return typeof b === 'string' ? b : JSON.stringify(b, null, 2)
+}
+
+function raw(first, msg, tail) {
+  const head = Object.entries(msg.headers || {}).map(([k, v]) => k + ': ' + v).join('\n')
+  const body = bodyText(msg.body)
+  return [first, head, body ? '\n' + body : '', tail ? '\n' + tail : ''].filter(Boolean).join('\n')
+}
+
+function timeline(c) {
+  const ex = c.evidence && c.evidence.exchanges
+  if (!ex || !ex.length) return null
+  const LIMIT = 6
+  const rows = ex.map((x, i) => h('details', { class: 'ex', hidden: i >= LIMIT && ex.length > LIMIT + 1 },
+    h('summary', {},
+      h('span', { class: 'at' }, '+' + x.at + ' ms'),
+      h('span', { class: 'actor' }, x.actor || ''),
+      h('span', { class: 'req' }, x.request.method + ' ' + x.request.path),
+      h('span', { class: 'status' }, x.response ? x.response.status : 'none'),
+      h('span', { class: 'note' }, x.note || '')),
+    h('div', { class: 'raw' },
+      h('div', {}, h('b', {}, 'Request, as ' + (x.actor || 'nobody')),
+        h('pre', {}, raw(x.request.method + ' ' + x.request.path, x.request))),
+      h('div', {}, h('b', {}, x.response ? 'Response, after ' + x.response.ms + ' ms' : 'No response'),
+        h('pre', {}, x.response ? raw('HTTP ' + x.response.status, x.response, x.response.bodyNote) : (x.note || ''))))))
+  const box = h('div', { class: 'timeline' }, rows)
+  const hiddenRows = rows.filter(r => r.hidden)
+  if (hiddenRows.length) {
+    const more = h('button', { class: 'more', type: 'button', onclick: () => { hiddenRows.forEach(r => { r.hidden = false }); more.remove() } },
+      'Show all ' + ex.length + ' requests')
+    box.append(more)
+  }
+  return box
+}
+
+function fix(c) {
+  if (!c.fixPrompt) return null
+  const btn = h('button', { class: 'btn', type: 'button' }, 'Copy fix prompt')
+  btn.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(c.fixPrompt) } catch (e) {
+      const ta = h('textarea', { style: 'position:fixed;opacity:0' })
+      ta.value = c.fixPrompt
+      document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove()
+    }
+    btn.textContent = 'Copied'
+    setTimeout(() => { btn.textContent = 'Copy fix prompt' }, 1500)
+  })
+  return h('div', { class: 'fix' },
+    h('div', { class: 'fix-head' }, h('b', {}, 'Fix prompt, to paste into your AI coding tool'), btn),
+    h('p', {}, c.fixPrompt))
+}
+
+function chips(c) {
+  if (!c.controls || !c.controls.length) return null
+  return h('div', { class: 'chips' }, 'Evidence for',
+    c.controls.map(k => h('button', {
+      class: 'chip', type: 'button',
+      onclick: () => { state.tab = k.standard; draw(); scrollTo(0, 0) },
+    }, standardById[k.standard].short + ' ' + k.id)))
+}
+
+function checkCard(c, compact) {
+  const v = VERDICTS[c.verdict]
+  const chev = h('span', { class: 'chev', 'aria-hidden': 'true' }, '›')
+  const summary = compact
+    ? h('summary', {}, h('span', { class: 'badge' }, v.label), h('span', { class: 'title' }, c.title),
+        h('code', { class: 'name' }, c.name), chev)
+    : h('summary', {}, h('span', { class: 'badge' }, v.label), h('span', { class: 'title' }, c.title), chev,
+        h('span', { class: 'sum' }, c.summary),
+        h('span', { class: 'tags' }, h('code', {}, c.name), ' · ' + packTitle[c.pack]))
+  return h('details', { class: 'check ' + c.verdict + (compact ? ' compact' : ''), id: 'check-' + c.name },
+    summary,
+    h('div', { class: 'body' }, compact && h('p', { class: 'sum' }, c.summary), facts(c), timeline(c), fix(c), chips(c)))
+}
+
+function drawResults(view) {
+  view.append(h('div', { class: 'packs' }, R.packs.map(p => {
+    const mine = R.checks.filter(c => c.pack === p.id)
+    const c = count(mine)
+    return h('button', {
+      class: 'pack', type: 'button', 'aria-pressed': String(state.pack === p.id),
+      onclick: () => { state.pack = state.pack === p.id ? null : p.id; draw() },
+    },
+      h('b', {}, p.title), h('small', {}, p.about),
+      h('div', { class: 'bar' }, ORDER.filter(k => c[k]).map(k => h('span', { class: k, style: 'flex:' + c[k] }))),
+      h('div', { class: 'counts' }, ORDER.filter(k => c[k]).map(k => h('span', {}, c[k] + ' ' + VERDICTS[k].one))))
+  })))
+
+  if (state.pack) {
+    view.append(h('p', { class: 'filter-note' }, 'Showing the ' + packTitle[state.pack].toLowerCase() + ' pack only. ',
+      h('button', { type: 'button', onclick: () => { state.pack = null; draw() } }, 'Show every pack')))
+  }
+
+  const shown = R.checks.filter(c => !state.pack || c.pack === state.pack)
+  for (const verdict of ORDER) {
+    const list = shown.filter(c => c.verdict === verdict)
+    if (!list.length) continue
+    view.append(h('h2', {}, VERDICTS[verdict].heading + ', ' + list.length))
+    if (verdict !== 'pass') { view.append(...list.map(c => checkCard(c, false))); continue }
+    for (const p of R.packs) {
+      const inPack = list.filter(c => c.pack === p.id)
+      if (!inPack.length) continue
+      view.append(h('h3', {}, p.title), h('div', { class: 'group' }, inPack.map(c => checkCard(c, true))))
+    }
+  }
+}
+
+function controlVerdict(checks) {
+  for (const v of ['fail', 'warning', 'pass']) if (checks.some(c => c.verdict === v)) return v
+  return 'not-configured'
+}
+
+function goToCheck(name) {
+  state.tab = 'results'; state.pack = null; draw()
+  const el = document.getElementById('check-' + name)
+  if (!el) return
+  el.open = true
+  el.classList.add('target')
+  el.scrollIntoView({ block: 'center' })
+  setTimeout(() => el.classList.remove('target'), 1600)
+}
+
+function drawStandard(view, s) {
+  const controls = s.controls.map(k => {
+    const checks = R.checks.filter(c => (c.controls || []).some(x => x.standard === s.id && x.id === k.id))
+    return { ...k, checks, verdict: controlVerdict(checks) }
+  }).filter(k => k.checks.length)
+  const n = v => controls.filter(k => k.verdict === v).length
+  const tested = controls.length - n('not-configured')
+  const lede = [n('pass') + ' of ' + tested + ' testable controls have passing evidence.']
+  if (n('fail')) lede.push(n('fail') + ' failed.')
+  if (n('warning')) lede.push(n('warning') + (n('warning') === 1 ? ' carries a warning.' : ' carry a warning.'))
+  if (n('not-configured')) lede.push(n('not-configured') + ' could not be tested with this config.')
+  lede.push(R.needsPerson.length + ' areas of this standard cannot be tested from outside and are listed below.')
+
+  view.append(
+    h('p', { class: 'draft' }, R.mappingLabel),
+    h('p', { class: 'lede' }, lede.join(' ')),
+    h('h2', {}, s.title + ', controls with evidence'))
+
+  const rank = { 'fail': 0, 'warning': 1, 'not-configured': 2, 'pass': 3 }
+  controls.sort((a, b) => rank[a.verdict] - rank[b.verdict])
+  for (const k of controls) {
+    view.append(h('section', { class: 'control ' + k.verdict },
+      h('div', { class: 'control-head' },
+        h('code', {}, k.id), h('span', { class: 'ctitle' }, k.title),
+        h('span', { class: 'badge' }, CONTROL_LABEL[k.verdict])),
+      h('div', { class: 'rows' }, k.checks
+        .slice().sort((a, b) => rank[a.verdict] - rank[b.verdict])
+        .map(c => h('button', { class: 'row ' + c.verdict, type: 'button', onclick: () => goToCheck(c.name) },
+          h('span', {}, h('span', { class: 'badge' }, VERDICTS[c.verdict].label)),
+          h('span', { class: 'rt' }, c.title),
+          h('code', {}, c.name))))))
+  }
+
+  view.append(
+    h('h2', {}, 'Needs a person'),
+    h('p', { class: 'hint' }, 'A tool that sends HTTP requests cannot see these. Nothing on this page is evidence for them, in either direction.'),
+    h('ul', { class: 'person' }, R.needsPerson.map(x => h('li', {}, x))))
+}
+
+function draw() {
+  drawTabs()
+  const view = document.getElementById('view')
+  view.replaceChildren()
+  if (state.tab === 'results') drawResults(view)
+  else drawStandard(view, standardById[state.tab])
+}
+
+drawTop()
+draw()
+
+// A link can point at a standard, as #hipaa, or at one check, as #check-duplicate-submit.
+const hash = decodeURIComponent(location.hash.slice(1))
+if (standardById[hash]) { state.tab = hash; draw() }
+else if (hash.startsWith('check-')) goToCheck(hash.slice(6))
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+# Planning files, kept out of the public history
+OUTLINE.md
+initial-prompt.md
+
+# Ignored during development. Remove this line when the public version is ready.
+CLAUDE.md
+.claude/
+
+# Generated
+node_modules/
+dist/
+.badday/
+*.log
