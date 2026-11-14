@@ -127,7 +127,7 @@ export function createShop(defectList: Iterable<Defect> = []): http.Server {
     const forget = () => { if (has('idempotency-ttl')) setTimeout(() => keys.delete(scope), 500).unref() }
     if (has('idempotency-race')) {
       const reply = await make()
-      if (has('abandoned-forgets-key') && req.destroyed) return reply
+      if (has('abandoned-forgets-key') && req.socket.destroyed) return reply
       keys.set(scope, { fingerprint, reply: Promise.resolve(reply) })
       forget()
       return reply

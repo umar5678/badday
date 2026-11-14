@@ -99,9 +99,12 @@ export class Client {
         socket.destroy()
         done()
       }
+      // An agent whose only job is to hand over the socket badday already opened. Without it
+      // Node opens a connection of its own, and badday loses control of the timing.
+      const agent = new http.Agent({ keepAlive: false })
+      agent.createConnection = () => socket
       const request = http.request({
-        agent: false,
-        createConnection: () => socket,
+        agent,
         host: base.hostname.replace(/^\[|\]$/g, ''),
         port: base.port || undefined,
         method: req.method,
@@ -126,7 +129,7 @@ export class Client {
           }
           let body: unknown = text
           if (/json/i.test(flat['content-type'] ?? '')) { try { body = JSON.parse(text) } catch {} }
-          exchange.response = { status: res.statusCode ?? 0, headers: flat, body, text, ms: performance.now() - started }
+          if (!settled) exchange.response = { status: res.statusCode ?? 0, headers: flat, body, text, ms: performance.now() - started }
           finish()
         })
       })
