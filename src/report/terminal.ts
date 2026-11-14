@@ -28,7 +28,13 @@ function wrap(text: string, width: number): string[] {
   return lines
 }
 
-export function renderTerminal(result: Result, opts: { color?: boolean; width?: number } = {}): string {
+/**
+ * `detail` adds the requests of each failure. Fix prompts print with `detail`, or when at most
+ * 3 checks failed. With more, the terminal would be a wall of text, and the HTML report holds them.
+ */
+export function renderTerminal(result: Result, opts: { color?: boolean; width?: number; detail?: boolean } = {}): string {
+  const failures = result.checks.filter(c => c.verdict === 'fail').length
+  const prompts = opts.detail || failures <= 3
   const paint = (code: number, text: string) => opts.color ? `\x1b[${code}m${text}\x1b[0m` : text
   const width = Math.min(opts.width ?? 100, 110) - PAD.length
   const out: string[] = []
@@ -40,18 +46,18 @@ export function renderTerminal(result: Result, opts: { color?: boolean; width?: 
       const [first, ...rest] = wrap(check.title, width)
       out.push(paint(COLOR[verdict], paint(1, LABEL[verdict].padEnd(PAD.length))) + paint(1, first), ...rest.map(l => PAD + paint(1, l)))
       out.push(...wrap(check.summary, width).map(l => PAD + l))
-      out.push(PAD + paint(90, `${check.name}, ${check.pack} pack`))
+      out.push(PAD + paint(90, `${check.id}, ${check.pack} pack`))
       for (const fact of check.evidence?.facts ?? []) {
         out.push('', PAD + fact.label, PAD + `  a correct backend  ${fact.expected}`, PAD + '  your backend       ' + paint(COLOR[verdict], fact.actual))
       }
-      const exchanges = check.evidence?.exchanges ?? []
+      const exchanges = opts.detail ? check.evidence?.exchanges ?? [] : []
       if (exchanges.length) out.push('')
       for (const x of exchanges.slice(0, SHOWN_EXCHANGES)) {
         const status = x.response ? String(x.response.status) : 'none'
         out.push(PAD + paint(90, `+${x.at} ms`.padEnd(9) + (x.actor ?? '').padEnd(7)) + `${x.request.method} ${x.request.path}`.padEnd(24) + ' ' + status.padEnd(5) + paint(90, x.note ?? ''))
       }
       if (exchanges.length > SHOWN_EXCHANGES) out.push(PAD + paint(90, `and ${exchanges.length - SHOWN_EXCHANGES} more requests, in the JSON and HTML reports`))
-      if (check.fixPrompt) out.push('', PAD + 'Fix prompt, to paste into your AI coding tool:', ...wrap(check.fixPrompt, width - 2).map(l => PAD + '  ' + paint(90, l)))
+      if (check.fixPrompt && prompts) out.push('', PAD + 'Fix prompt, to paste into your AI coding tool:', ...wrap(check.fixPrompt, width - 2).map(l => PAD + '  ' + paint(90, l)))
       out.push('')
     }
   }

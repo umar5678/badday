@@ -10,7 +10,7 @@
   "scripts": {
     "status": "node scripts/status.mjs",
     "test": "node scripts/test-client.mjs && node scripts/test.mjs",
-    "build": "esbuild src/cli/main.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist/cli.js --banner:js=\"#!/usr/bin/env node\"",
+    "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
     "report:sample": "node scripts/sample-report.mjs"
   },

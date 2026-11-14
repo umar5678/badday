@@ -150,6 +150,8 @@ export interface EvidenceExchange {
   note?: string
 }
 export interface CheckResult {
+  /** The name, or name@resource when the config has more than one resource. */
+  id: string
   name: string
   pack: string
   resource: string

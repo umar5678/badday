@@ -362,8 +362,8 @@ function checkCard(c, compact) {
         h('code', { class: 'name' }, c.name), chev)
     : h('summary', {}, h('span', { class: 'badge' }, v.label), h('span', { class: 'title' }, c.title), chev,
         h('span', { class: 'sum' }, c.summary),
-        h('span', { class: 'tags' }, h('code', {}, c.name), ' · ' + packTitle[c.pack]))
-  return h('details', { class: 'check ' + c.verdict + (compact ? ' compact' : ''), id: 'check-' + c.name },
+        h('span', { class: 'tags' }, h('code', {}, c.id || c.name), ' · ' + packTitle[c.pack]))
+  return h('details', { class: 'check ' + c.verdict + (compact ? ' compact' : ''), id: 'check-' + (c.id || c.name) },
     summary,
     h('div', { class: 'body' }, compact && h('p', { class: 'sum' }, c.summary), facts(c), timeline(c), fix(c), chips(c)))
 }
@@ -442,7 +442,7 @@ function drawStandard(view, s) {
         h('span', { class: 'badge' }, CONTROL_LABEL[k.verdict])),
       h('div', { class: 'rows' }, k.checks
         .slice().sort((a, b) => rank[a.verdict] - rank[b.verdict])
-        .map(c => h('button', { class: 'row ' + c.verdict, type: 'button', onclick: () => goToCheck(c.name) },
+        .map(c => h('button', { class: 'row ' + c.verdict, type: 'button', onclick: () => goToCheck(c.id || c.name) },
           h('span', {}, h('span', { class: 'badge' }, VERDICTS[c.verdict].label)),
           h('span', { class: 'rt' }, c.title),
           h('code', {}, c.name))))))

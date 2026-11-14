@@ -4,6 +4,7 @@ import http from 'node:http'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
+import { openapi } from './openapi.ts'
 
 export const DEFECTS = [
   'idempotency-race',            // looks the key up, does the slow insert, and only then stores the key
@@ -281,6 +282,7 @@ export function createShop(defectList: Iterable<Defect> = []): http.Server {
     const url = new URL(req.url ?? '/', 'http://shop')
     const method = req.method ?? 'GET'
     if (url.pathname === '/') return { status: 200, body: { name: 'badday demo shop' } }
+    if (url.pathname === '/openapi.json') return { status: 200, body: openapi }
     if (url.pathname === '/webhooks/payment') {
       if (method !== 'POST') throw new HttpError(405, 'method not allowed')
       return webhook(req)

@@ -13,6 +13,10 @@ export interface RunOptions {
   checks: Check[]
   /** Set by --i-own-this-server. Without it badday refuses a target that is not a local address. */
   allowRemote?: boolean
+  /** The names of checks or packs to run. Every check if absent. */
+  only?: string[]
+  /** The names of checks or packs to leave out. */
+  skip?: string[]
   /** Called before the first request, with the most records the run can create. */
   onPlan?(plan: { checks: number; records: number }): void
 }
@@ -46,7 +50,8 @@ function resourceOf(webhook: WebhookConfig | undefined, model: Model): Resource 
 }
 
 async function runOne({ check, resource, webhook }: Job, model: Model, marker: string, records: Result['records']): Promise<CheckResult> {
-  const base = { name: check.name, pack: check.pack, resource: resource.name, controls: controlsOf(check.name) }
+  const id = model.resources.length > 1 && check.scope !== 'webhook' ? `${check.name}@${resource.name}` : check.name
+  const base = { id, name: check.name, pack: check.pack, resource: resource.name, controls: controlsOf(check.name) }
   const reason = check.needs(resource, model, webhook)
   if (reason) return { ...base, verdict: 'not-configured', title: `We could not test ${check.question}.`, summary: reason }
 
@@ -96,7 +101,12 @@ export async function run(config: Config, opts: RunOptions): Promise<Result> {
   }
 
   if (!model.resources.length) throw new UsageError('The config has no resources. Describe one resource, with its create and list routes.')
-  const jobs: Job[] = opts.checks.flatMap(check => check.scope === 'webhook'
+  const known = new Set(opts.checks.flatMap(c => [c.name, c.pack]))
+  const unknown = [...(opts.only ?? []), ...(opts.skip ?? [])].filter(n => !known.has(n))
+  if (unknown.length) throw new UsageError(`No check or pack is named ${unknown.join(', ')}. The packs are ${[...new Set(opts.checks.map(c => c.pack))].join(', ')}. "badday list" prints every check.`)
+  const picked = opts.checks.filter(c =>
+    (!opts.only?.length || opts.only.includes(c.name) || opts.only.includes(c.pack)) && !opts.skip?.includes(c.name) && !opts.skip?.includes(c.pack))
+  const jobs: Job[] = picked.flatMap(check => check.scope === 'webhook'
     ? (model.webhooks.length ? model.webhooks : [undefined]).map(webhook => ({ check, webhook, resource: resourceOf(webhook, model) }))
     : model.resources.map(resource => ({ check, resource })))
   opts.onPlan?.({

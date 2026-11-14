@@ -155,7 +155,7 @@ const result = {
   standards,
   needsPerson,
   checks: rows.map(([name, pack, verdict, title, summary, evidence, fixPrompt]) => ({
-    name, pack, verdict, title, summary, controls: controlsOf(name), evidence, fixPrompt,
+    id: name, name, pack, verdict, title, summary, controls: controlsOf(name), evidence, fixPrompt,
   })),
 }
 
