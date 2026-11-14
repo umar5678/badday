@@ -1,6 +1,6 @@
 // Sends a correctly signed event of a type the backend does not know.
 // A correct backend answers 2xx, applies nothing, and does not crash.
-import { cap, createOne, crashed, ok, statusOf } from '../../engine/resource.ts'
+import { an, cap, crashed, createOne, ok, statusOf } from '../../engine/resource.ts'
 import { deliver, effectName, effects, eventFor, needsWebhook, sign } from '../../engine/webhook.ts'
 import type { Check } from '../../engine/types.ts'
 
@@ -37,7 +37,7 @@ export const webhookUnknownType: Check = {
     if (crashed(sent) || applied > 0) {
       return {
         verdict: 'fail', facts,
-        title: applied > 0 && !crashed(sent) ? `An event of an unknown type is applied as if it were a ${thing}.` : undefined,
+        title: applied > 0 && !crashed(sent) ? `An event of an unknown type is applied as if it were ${an(thing)}.` : undefined,
         summary: `${story} Your app answered ${statusOf(sent)} and recorded ${applied} ${thing}s.`,
         fixPrompt:
           `My webhook route POST ${webhook.path} does not handle an event type it does not know. A test sent a correctly signed event of the type "${UNKNOWN}" and the backend answered ${statusOf(sent)}. Providers add event types over time, and they retry every delivery that does not get a 2xx.\n\n` +

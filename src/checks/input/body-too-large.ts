@@ -37,11 +37,14 @@ export const bodyTooLarge: Check = {
     if (!ok(after)) {
       return { verdict: 'fail', facts, title: 'One 10 MB request stops your app from answering.', summary: `We sent a create request with a 10 MB body. Your app answered ${statusOf(sent)}, and a normal request right after it got ${statusOf(after)}.`, fixPrompt: `My backend stops answering after one request with a 10 MB body.\n\n${remedy}` }
     }
+    if (!sent.response && !/no response in/.test(sent.error ?? '')) {
+      return { verdict: 'pass', facts, summary: 'We sent a create request with a 10 MB body. Your app closed the connection without reading it, and a normal request right after it worked. An answer of 413 tells the client more.' }
+    }
     if (ok(sent) || crashed(sent)) {
       return {
         verdict: 'fail', facts,
         summary: `We sent a create request with a 10 MB body. Your app ${ok(sent) ? `accepted it with ${statusOf(sent)}` : `read all of it and answered ${statusOf(sent)}`}.`,
-        fixPrompt: `My backend accepts a request body of any size. A test sent ${resource.create!.method} ${resource.create!.path} with a 10 MB body and the backend answered ${statusOf(sent)}. It must answer 413 without reading the whole body.\n\n${remedy}`,
+        fixPrompt: `My backend accepts a request body of any size. A test sent ${resource.create!.method} ${resource.create!.path} with a 10 MB body and the backend answered ${statusOf(sent)}. It must answer 413 and keep none of the body in memory.\n\n${remedy}`,
       }
     }
     if (sent.response!.status !== 413) {

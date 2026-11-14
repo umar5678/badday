@@ -120,8 +120,11 @@ export class Client {
         answered = true
         const chunks: Buffer[] = []
         res.on('data', (chunk: Buffer) => chunks.push(chunk))
-        res.on('error', err => finish('the response broke off, ' + err.message))
-        res.on('end', () => {
+        // A server that refuses a large body can close the connection while its answer is still
+        // on the way. The status and what arrived of the body still count, so a response that
+        // breaks off is recorded with what badday has.
+        const record = () => {
+          if (settled) return
           const text = Buffer.concat(chunks).toString('utf8')
           const flat: Record<string, string> = {}
           for (const [name, value] of Object.entries(res.headers)) {
@@ -129,13 +132,16 @@ export class Client {
           }
           let body: unknown = text
           if (/json/i.test(flat['content-type'] ?? '')) { try { body = JSON.parse(text) } catch {} }
-          if (!settled) exchange.response = { status: res.statusCode ?? 0, headers: flat, body, text, ms: performance.now() - started }
+          exchange.response = { status: res.statusCode ?? 0, headers: flat, body, text, ms: performance.now() - started }
           finish()
-        })
+        }
+        res.on('end', record)
+        res.on('error', record)
+        res.on('close', record)
       })
-      // A server can answer and close before it has read a large body. The write then fails,
-      // and the answer still counts, so an error only ends the exchange if no response came.
-      request.on('error', err => { if (!answered) finish(err.message) })
+      // A write can fail because the server answered early and closed. The answer may still be
+      // in the socket, so badday waits a moment for it before it gives up.
+      request.on('error', err => { if (!answered) setTimeout(() => finish(err.message), 150) })
       request.end(payload ?? undefined)
     })
     return exchange

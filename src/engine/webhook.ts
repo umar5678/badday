@@ -1,6 +1,6 @@
 // What the webhook checks share: building an event, signing it, delivering it, and counting what it did.
 import { createHmac } from 'node:crypto'
-import { createOne, ok, statusOf, walk } from './resource.ts'
+import { an, createOne, ok, statusOf, walk } from './resource.ts'
 import type { Check, Ctx, Exchange, ListSpec, Model, Resource, WebhookConfig } from './types.ts'
 
 let counter = 0
@@ -124,8 +124,8 @@ export function rejectionCheck(spec: Forgery): Check {
       if (applied > 0) {
         return {
           verdict: 'fail', facts,
-          summary: `We sent ${spec.what}. Your app answered ${statusOf(bad)} and recorded ${applied === 1 ? `a ${thing}` : `${applied} ${thing}s`}.`,
-          fixPrompt: `My webhook route POST ${webhook.path} accepts ${spec.what}. A test sent one and the backend recorded a ${thing} for it. It must answer 400 or 401 and change nothing.\n\n${spec.remedy}`,
+          summary: `We sent ${spec.what}. Your app answered ${statusOf(bad)} and recorded ${applied === 1 ? `${an(thing)}` : `${applied} ${thing}s`}.`,
+          fixPrompt: `My webhook route POST ${webhook.path} accepts ${spec.what}. A test sent one and the backend recorded ${an(thing)} for it. It must answer 400 or 401 and change nothing.\n\n${spec.remedy}`,
         }
       }
       if (ok(bad)) {

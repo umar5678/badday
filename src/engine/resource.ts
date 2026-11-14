@@ -10,6 +10,8 @@ let counter = 0
 
 export const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
 export const cap = (text: string) => text[0].toUpperCase() + text.slice(1)
+/** The noun with its article: "an order", "a payment". */
+export const an = (noun: string) => (/^[aeiou]/i.test(noun) ? 'an ' : 'a ') + noun
 export const withId = (path: string, id: string) => path.replace(':id', encodeURIComponent(id))
 export const statusOf = (exchange: Exchange): string => String(exchange.response?.status ?? 'no answer')
 export const ok = (exchange: Exchange): boolean =>

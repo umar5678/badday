@@ -1,6 +1,6 @@
 // One user sends a create request with a key. A second user sends the same request with the same key.
 // A correct backend never gives the second user the first user's response.
-import { cap, createReq, idOf, needsKeyedCreate, newRecords, ok, snapshot } from '../../engine/resource.ts'
+import { an, cap, createReq, idOf, needsKeyedCreate, newRecords, ok, snapshot } from '../../engine/resource.ts'
 import type { Check } from '../../engine/types.ts'
 
 export const keyCrossUser: Check = {
@@ -36,7 +36,7 @@ export const keyCrossUser: Check = {
     if (theirId && !leaked) ctx.track(other, theirId)
 
     const story = `${cap(owner)} sent one ${singular} with a key. ${cap(other)} sent the same request with the same key.`
-    const facts = [{ label: `What ${other} gets back`, expected: `a ${singular} of their own, or a refusal`, actual: leaked ? `${myId}, which belongs to ${owner}` : theirId ?? String(theirs.response?.status ?? 'no answer') }]
+    const facts = [{ label: `What ${other} gets back`, expected: `${an(singular)} of their own, or a refusal`, actual: leaked ? `${myId}, which belongs to ${owner}` : theirId ?? String(theirs.response?.status ?? 'no answer') }]
 
     if (!myId) return { verdict: 'warning', facts, summary: `Your app refused the first create request with ${mine.response?.status ?? 'no answer'}, so this check proves nothing.` }
     if (leaked) {
@@ -44,7 +44,7 @@ export const keyCrossUser: Check = {
         verdict: 'fail', facts,
         summary: `${story} Your app answered ${other} with the ${singular} of ${owner}.`,
         fixPrompt:
-          `My backend returns one user's saved response to a different user who sends the same idempotency key. A test created a ${singular} as one user with a ${resource.idempotencyHeader} header, then sent the same request and key as a second user. The second user got the first user's ${singular} back.\n\n` +
+          `My backend returns one user's saved response to a different user who sends the same idempotency key. A test created ${an(singular)} as one user with a ${resource.idempotencyHeader} header, then sent the same request and key as a second user. The second user got the first user's ${singular} back.\n\n` +
           'The key store uses the key alone as its lookup. Make the lookup the user id together with the key, with the user id taken from the verified session. Two users who send the same key must get two separate entries.',
       }
     }

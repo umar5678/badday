@@ -91,14 +91,15 @@ export function createShop(defectList: Iterable<Defect> = []): http.Server {
       let size = 0
       req.on('data', (chunk: Buffer) => {
         size += chunk.length
-        if (size > BODY_LIMIT && !has('no-body-limit')) {
-          req.removeAllListeners('data')
-          req.resume()
-          return reject(new HttpError(413, 'the body is larger than 100 kB'))
-        }
-        chunks.push(chunk)
+        if (size <= BODY_LIMIT || has('no-body-limit')) chunks.push(chunk)
+        // Past the limit the shop keeps nothing. It still reads to the end before it answers,
+        // because a server that closes on a client in mid-send can lose its own 413.
+        else chunks.length = 0
       })
-      req.on('end', () => resolve(Buffer.concat(chunks)))
+      req.on('end', () => {
+        if (size > BODY_LIMIT && !has('no-body-limit')) reject(new HttpError(413, 'the body is larger than 100 kB'))
+        else resolve(Buffer.concat(chunks))
+      })
       req.on('error', reject)
     })
   }
