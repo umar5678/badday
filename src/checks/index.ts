@@ -8,7 +8,15 @@ import { keyReuse } from './replay/key-reuse.ts'
 import { keylessDuplicate } from './replay/keyless-duplicate.ts'
 import { retryInFlight } from './replay/retry-in-flight.ts'
 import { retryLater } from './replay/retry-later.ts'
+import { webhookBadSignature } from './webhooks/webhook-bad-signature.ts'
+import { webhookBurst } from './webhooks/webhook-burst.ts'
+import { webhookNoSignature } from './webhooks/webhook-no-signature.ts'
+import { webhookRedelivery } from './webhooks/webhook-redelivery.ts'
+import { webhookStaleTimestamp } from './webhooks/webhook-stale-timestamp.ts'
+import { webhookTamperedBody } from './webhooks/webhook-tampered-body.ts'
+import { webhookUnknownType } from './webhooks/webhook-unknown-type.ts'
 
 export const checks: Check[] = [
   duplicateSubmit, retryLater, keyReuse, keyCrossUser, keyCrossRoute, keylessDuplicate, abandonedRetry, retryInFlight,
+  webhookRedelivery, webhookBurst, webhookBadSignature, webhookNoSignature, webhookStaleTimestamp, webhookTamperedBody, webhookUnknownType,
 ]

@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto'
 import { Client, redact } from './client.ts'
 import { buildModel, isLocalHost, UsageError } from './config.ts'
 import { controlsOf, MAPPING_LABEL, needsPerson, packs, standards } from './standards.ts'
-import type { Check, CheckResult, Config, Ctx, EvidenceExchange, Exchange, Model, Resource, Result } from './types.ts'
+import type { Check, CheckResult, Config, Ctx, EvidenceExchange, Exchange, Model, Resource, Result, WebhookConfig } from './types.ts'
 
 export const VERSION = '0.1.0'
 const BODY_LIMIT = 2000
@@ -37,21 +37,29 @@ function toEvidence(exchanges: Exchange[]): EvidenceExchange[] {
   })
 }
 
-async function runOne(check: Check, resource: Resource, model: Model, marker: string, records: Result['records']): Promise<CheckResult> {
+interface Job { check: Check; resource: Resource; webhook?: WebhookConfig }
+
+/** The resource a webhook event points at, through a placeholder such as "$orders.id". */
+function resourceOf(webhook: WebhookConfig | undefined, model: Model): Resource {
+  const named = JSON.stringify(webhook?.event ?? {}).match(/"\$(\w+)\.id"/)?.[1]
+  return model.resources.find(r => r.name === named) ?? model.resources[0]
+}
+
+async function runOne({ check, resource, webhook }: Job, model: Model, marker: string, records: Result['records']): Promise<CheckResult> {
   const base = { name: check.name, pack: check.pack, resource: resource.name, controls: controlsOf(check.name) }
-  const reason = check.needs(resource, model)
+  const reason = check.needs(resource, model, webhook)
   if (reason) return { ...base, verdict: 'not-configured', title: `We could not test ${check.question}.`, summary: reason }
 
   const client = new Client(model)
   const tracked: { actor: string; id: string }[] = []
   const ctx: Ctx = {
-    model, resource, client, marker, owner: model.owner, other: model.other,
+    model, resource, webhook, client, marker, owner: model.owner, other: model.other,
     track: (actor, id) => { tracked.push({ actor, id }) },
   }
   let result: CheckResult
   try {
     const outcome = await check.run(ctx)
-    const title = outcome.title ?? (outcome.verdict === 'pass' ? check.promise : outcome.verdict === 'fail' ? check.consequence : `We could not tell ${check.question}.`)
+    const title = outcome.title ?? (outcome.verdict === 'pass' ? check.promise : outcome.verdict === 'fail' ? check.consequence : outcome.verdict === 'warning' ? `We could not tell ${check.question}.` : `We could not test ${check.question}.`)
     result = {
       ...base, verdict: outcome.verdict, title, summary: outcome.summary, fixPrompt: outcome.fixPrompt,
       evidence: { facts: outcome.facts ?? [], exchanges: toEvidence(client.exchanges) },
@@ -87,10 +95,13 @@ export async function run(config: Config, opts: RunOptions): Promise<Result> {
     throw new UsageError(`Nothing answers at ${config.baseUrl} (${reach.error}). Start your app, or correct baseUrl in the config.`)
   }
 
-  const jobs = opts.checks.flatMap(check => model.resources.map(resource => ({ check, resource })))
+  if (!model.resources.length) throw new UsageError('The config has no resources. Describe one resource, with its create and list routes.')
+  const jobs: Job[] = opts.checks.flatMap(check => check.scope === 'webhook'
+    ? (model.webhooks.length ? model.webhooks : [undefined]).map(webhook => ({ check, webhook, resource: resourceOf(webhook, model) }))
+    : model.resources.map(resource => ({ check, resource })))
   opts.onPlan?.({
     checks: jobs.length,
-    records: jobs.reduce((sum, j) => sum + (j.check.needs(j.resource, model) ? 0 : j.check.creates), 0),
+    records: jobs.reduce((sum, j) => sum + (j.check.needs(j.resource, model, j.webhook) ? 0 : j.check.creates), 0),
   })
 
   const startedAt = new Date()
@@ -99,8 +110,8 @@ export async function run(config: Config, opts: RunOptions): Promise<Result> {
   const records = { created: 0, deleted: 0, left: 0 }
   const checks: CheckResult[] = []
   // One at a time. Each check gets its own records, and no check shares a moment with another.
-  for (const [i, { check, resource }] of jobs.entries()) {
-    checks.push(await runOne(check, resource, model, runId + '-' + i, records))
+  for (const [i, job] of jobs.entries()) {
+    checks.push(await runOne(job, model, runId + '-' + i, records))
   }
   records.left = records.created - records.deleted
 

@@ -13,7 +13,7 @@ export function shopConfig(baseUrl: string): Config {
       name: 'orders',
       create: { method: 'POST', path: '/orders', body: { item: 'pizza', qty: 1 }, slow: { body: { item: 'slow-pizza' }, ms: 300 } },
       get: '/orders/:id',
-      list: { path: '/orders', limitParam: 'limit' },
+      list: { path: '/orders', limitParam: 'limit', maxLimit: 100 },
       update: { method: 'PATCH', path: '/orders/:id', body: { qty: 2 } },
       remove: { method: 'DELETE', path: '/orders/:id' },
       idempotencyHeader: 'Idempotency-Key',
@@ -25,7 +25,7 @@ export function shopConfig(baseUrl: string): Config {
       path: '/webhooks/payment',
       signing: { scheme: 'stripe', secret: WEBHOOK_SECRET },
       event: { type: 'payment.succeeded', data: { orderId: '$orders.id' } },
-      effect: { resource: 'payments' },
+      effect: { list: '/payments' },
     }],
   }
 }

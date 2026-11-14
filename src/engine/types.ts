@@ -17,6 +17,8 @@ export interface ListSpec {
   nextCursor?: string
   cursorParam?: string
   limitParam?: string
+  /** The largest page the backend may return. 100 if absent. */
+  maxLimit?: number
 }
 export interface ResourceConfig {
   name: string
@@ -37,7 +39,8 @@ export interface WebhookConfig {
   path: string
   signing: { scheme: 'stripe' | 'hmac'; secret: string; header?: string }
   event: Record<string, unknown>
-  effect: { resource: string }
+  /** Where badday reads what the event did: a list route, or the name of a resource that has one. */
+  effect: { resource?: string; list?: string | ListSpec }
 }
 export interface Config {
   baseUrl: string
@@ -112,6 +115,8 @@ export interface Ctx {
   client: import('./client.ts').Client
   owner: string
   other: string | null
+  /** Set for a check that runs once per webhook. */
+  webhook?: WebhookConfig
   /** Unique to this check in this run. */
   marker: string
   /** Tells the runner about a record the check created, so the runner can delete it. */
@@ -129,8 +134,10 @@ export interface Check {
   consequence: string
   /** Completes "We could not test ...", for a check that cannot run. */
   question: string
+  /** A webhook check runs once per configured webhook. Every other check runs once per resource. */
+  scope?: 'webhook'
   /** The reason the check cannot run with this config, or null. */
-  needs(resource: Resource, model: Model): string | null
+  needs(resource: Resource, model: Model, webhook?: WebhookConfig): string | null
   run(ctx: Ctx): Promise<Outcome>
 }
 
