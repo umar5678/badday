@@ -4,6 +4,7 @@ initial-prompt.md
 
 # Ignored during development. Remove this line when the public version is ready.
 CLAUDE.md
+HANDOFF.md
 .claude/
 
 # Generated
