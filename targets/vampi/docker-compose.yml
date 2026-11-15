@@ -1,0 +1,11 @@
+# VAmPI at a pinned commit, bound to the loopback address only.
+# vampi-secure runs with vulnerable=0, vampi-vulnerable with vulnerable=1.
+services:
+  vampi-secure:
+    build: https://github.com/erev0s/VAmPI.git#f16052dce83f05847133ec98f01c5193a41de7d8
+    ports: ["127.0.0.1:5001:5000"]
+    environment: { vulnerable: "0", tokentimetolive: "3600" }
+  vampi-vulnerable:
+    build: https://github.com/erev0s/VAmPI.git#f16052dce83f05847133ec98f01c5193a41de7d8
+    ports: ["127.0.0.1:5002:5000"]
+    environment: { vulnerable: "1", tokentimetolive: "3600" }

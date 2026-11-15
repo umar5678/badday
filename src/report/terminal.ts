@@ -68,7 +68,8 @@ export function renderTerminal(result: Result, opts: { color?: boolean; width?: 
     const counts = ORDER.map(v => [v, mine.filter(c => c.verdict === v).length] as const).filter(([, n]) => n)
     out.push(pack.title.padEnd(24) + counts.map(([v, n]) => paint(COLOR[v], `${n} ${WORD[v]}`)).join('   '))
   }
-  const { created, deleted, left } = result.records
-  out.push('', paint(90, `Created ${created} records, deleted ${deleted}${left ? `, left ${left} behind` : ''}. Took ${(result.durationMs / 1000).toFixed(1)} s.`))
+  const { created, deleted, left, unidentified } = result.records
+  const unnamed = unidentified ? ` ${unidentified} more create ${unidentified === 1 ? 'request' : 'requests'} succeeded without naming a record, so badday could not delete what they made.` : ''
+  out.push('', paint(90, `Created ${created} records, deleted ${deleted}${left ? `, left ${left} behind` : ''}.${unnamed} Took ${(result.durationMs / 1000).toFixed(1)} s.`))
   return out.join('\n') + '\n'
 }

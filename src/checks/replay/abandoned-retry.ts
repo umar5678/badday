@@ -1,6 +1,6 @@
 // Starts a slow create request, cuts the connection while it runs, waits for the backend to
 // finish, then sends the request again. A correct backend creates 1 record.
-import { cap, createReq, idOf, needsKeyedCreate, newRecords, ok, sleep, snapshot } from '../../engine/resource.ts'
+import { cap, createdId, createReq, keyed, keyName, needsKeyedCreate, newRecords, ok, sleep, snapshot, withFields } from '../../engine/resource.ts'
 import type { Check, Resource } from '../../engine/types.ts'
 
 export function needsSlowCreate(resource: Resource): string | null {
@@ -27,8 +27,8 @@ export const abandonedRetry: Check = {
     const slow = resource.create!.slow!
     const cutAt = Math.round(slow.ms / 3)
     const before = await snapshot(ctx, owner)
-    const req = createReq(ctx, owner, { headers: { [resource.idempotencyHeader!]: ctx.marker + '-dropped' } })
-    req.body = { ...(req.body as object), ...slow.body }
+    const req = keyed(resource, createReq(ctx, owner), ctx.marker + '-dropped')
+    req.body = withFields(resource, req.body as Record<string, unknown>, slow.body)
 
     const dropped = await client.send({ ...req, abortAfterMs: cutAt })
     if (dropped.response) {
@@ -37,7 +37,7 @@ export const abandonedRetry: Check = {
     // Let the backend finish the request nobody waits for.
     await sleep(slow.ms + 150)
     const retry = await client.send({ ...req })
-    const retryId = ok(retry) ? idOf(ctx, retry.response!.body) : null
+    const retryId = createdId(ctx, retry)
     retry.note = retryId ? `the retry got ${retryId}` : `the retry was refused with ${retry.response?.status ?? 'no answer'}`
 
     const created = await newRecords(ctx, owner, before, [retryId])
@@ -49,7 +49,7 @@ export const abandonedRetry: Check = {
         verdict: 'fail', facts,
         summary: `${story} Your app created ${created.length} ${name}.`,
         fixPrompt:
-          `My backend creates a second ${singular} when a client disconnects during a request and then retries. A test sent ${resource.create!.method} ${resource.create!.path} with a ${resource.idempotencyHeader} header, closed the connection while the request ran, and sent it again with the same key. The backend created ${created.length} ${name}. It must create 1.\n\n` +
+          `My backend creates a second ${singular} when a client disconnects during a request and then retries. A test sent ${resource.create!.method} ${resource.create!.path} with the ${keyName(resource)}, closed the connection while the request ran, and sent it again with the same key. The backend created ${created.length} ${name}. It must create 1.\n\n` +
           `The first request still finished its insert after the client left, and its key was never saved. Save the key in the same transaction as the ${singular}, before any slow work and before the response is written. Do not tie the save to a successful response.`,
       }
     }

@@ -1,6 +1,6 @@
 // Sends 2 identical create requests with no idempotency key, 50 ms apart.
 // The config says if those are two legal records. If it does not say, the result is a warning.
-import { cap, createReq, idOf, newRecords, ok, sleep, snapshot } from '../../engine/resource.ts'
+import { cap, createdId, createReq, newRecords, ok, sleep, snapshot } from '../../engine/resource.ts'
 import type { Check } from '../../engine/types.ts'
 
 const GAP_MS = 50
@@ -26,7 +26,7 @@ export const keylessDuplicate: Check = {
     const firstSent = client.send({ ...req })
     await sleep(GAP_MS)
     const sent = [await firstSent, await client.send({ ...req })]
-    const ids = sent.map(x => ok(x) ? idOf(ctx, x.response!.body) : null)
+    const ids = sent.map(x => createdId(ctx, x))
     sent.forEach((x, i) => {
       x.note = !ok(x) ? `refused with ${x.response?.status ?? 'no answer'}` : i && ids[1] === ids[0] ? `returned ${ids[1]} again` : `created ${ids[i]}`
     })
@@ -55,7 +55,7 @@ export const keylessDuplicate: Check = {
     return {
       verdict: 'warning', facts,
       title: 'Two identical orders with no key both went through.',
-      summary: `${story} Your app created 2. That is right if a customer can order the same thing twice, and wrong if the second request was a retry. Set duplicates to "allowed" or "forbidden" for ${name} in the config, and this becomes a pass or a fail.`,
+      summary: `${story} Your app created 2. That is right if a user can make the same thing twice on purpose, and wrong if the second request was a retry. Set duplicates to "allowed" or "forbidden" for ${name} in the config, and this becomes a pass or a fail.`,
     }
   },
 }

@@ -1,6 +1,6 @@
 # Planning files, kept out of the public history
 OUTLINE.md
-initial-prompt.md
+initials/
 
 # Ignored during development. Remove this line when the public version is ready.
 CLAUDE.md
@@ -12,3 +12,6 @@ node_modules/
 dist/
 .badday/
 *.log
+
+# Candidate findings in third-party projects. Private until disclosed.
+targets/candidate-findings.md

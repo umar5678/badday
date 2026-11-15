@@ -1,6 +1,6 @@
 // One user sends a create request with a key. A second user sends the same request with the same key.
 // A correct backend never gives the second user the first user's response.
-import { an, cap, createReq, idOf, needsKeyedCreate, newRecords, ok, snapshot } from '../../engine/resource.ts'
+import { an, cap, createdId, createReq, keyed, keyName, needsKeyedCreate, newRecords, ok, snapshot } from '../../engine/resource.ts'
 import type { Check } from '../../engine/types.ts'
 
 export const keyCrossUser: Check = {
@@ -21,13 +21,13 @@ export const keyCrossUser: Check = {
     const other = ctx.other!
     const { singular } = resource
     const before = await snapshot(ctx, owner)
-    const req = createReq(ctx, owner, { headers: { [resource.idempotencyHeader!]: ctx.marker + '-shared' } })
+    const req = keyed(resource, createReq(ctx, owner), ctx.marker + '-shared')
 
     const mine = await client.send({ ...req })
-    const myId = ok(mine) ? idOf(ctx, mine.response!.body) : null
+    const myId = createdId(ctx, mine)
     mine.note = myId ? `${owner} created ${myId}` : 'the first request'
     const theirs = await client.send({ ...req, actor: other })
-    const theirId = ok(theirs) ? idOf(ctx, theirs.response!.body) : null
+    const theirId = createdId(ctx, theirs)
     const leaked = !!myId && theirId === myId
     theirs.note = !ok(theirs) ? `refused with ${theirs.response?.status ?? 'no answer'}`
       : leaked ? `${other} got ${myId}, the ${singular} of ${owner}` : `${other} created ${theirId}, their own ${singular}`
@@ -44,7 +44,7 @@ export const keyCrossUser: Check = {
         verdict: 'fail', facts,
         summary: `${story} Your app answered ${other} with the ${singular} of ${owner}.`,
         fixPrompt:
-          `My backend returns one user's saved response to a different user who sends the same idempotency key. A test created ${an(singular)} as one user with a ${resource.idempotencyHeader} header, then sent the same request and key as a second user. The second user got the first user's ${singular} back.\n\n` +
+          `My backend returns one user's saved response to a different user who sends the same idempotency key. A test created ${an(singular)} as one user with the ${keyName(resource)}, then sent the same request and key as a second user. The second user got the first user's ${singular} back.\n\n` +
           'The key store uses the key alone as its lookup. Make the lookup the user id together with the key, with the user id taken from the verified session. Two users who send the same key must get two separate entries.',
       }
     }

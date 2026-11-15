@@ -1,0 +1,1673 @@
+{
+  "tool": {
+    "name": "badday",
+    "version": "0.1.0"
+  },
+  "target": "http://localhost:5002",
+  "startedAt": "2026-11-15T06:47:20.246Z",
+  "durationMs": 477,
+  "records": {
+    "created": 11,
+    "deleted": 0,
+    "left": 11,
+    "unidentified": 1
+  },
+  "mappingLabel": "Draft mapping, written by developers. Not a compliance assessment.",
+  "packs": [
+    {
+      "id": "replay",
+      "title": "Replay",
+      "about": "The same request, sent again"
+    },
+    {
+      "id": "webhooks",
+      "title": "Webhooks",
+      "about": "Events from a payment provider"
+    },
+    {
+      "id": "input",
+      "title": "Pagination and input",
+      "about": "Bad cursors, limits and bodies"
+    },
+    {
+      "id": "access",
+      "title": "Access",
+      "about": "One user against another's data"
+    }
+  ],
+  "standards": [
+    {
+      "id": "hipaa",
+      "short": "HIPAA",
+      "title": "HIPAA Security Rule, 45 CFR",
+      "controls": [
+        {
+          "id": "164.312(a)(1)",
+          "title": "Access control"
+        },
+        {
+          "id": "164.312(c)(1)",
+          "title": "Integrity"
+        },
+        {
+          "id": "164.312(c)(2)",
+          "title": "Mechanism to authenticate data"
+        },
+        {
+          "id": "164.312(d)",
+          "title": "Person or entity authentication"
+        },
+        {
+          "id": "164.312(e)(1)",
+          "title": "Transmission security"
+        }
+      ]
+    },
+    {
+      "id": "gdpr",
+      "short": "GDPR",
+      "title": "GDPR",
+      "controls": [
+        {
+          "id": "Art. 5(1)(d)",
+          "title": "Accuracy"
+        },
+        {
+          "id": "Art. 5(1)(f)",
+          "title": "Integrity and confidentiality"
+        },
+        {
+          "id": "Art. 25",
+          "title": "Data protection by design and by default"
+        },
+        {
+          "id": "Art. 32",
+          "title": "Security of processing"
+        }
+      ]
+    },
+    {
+      "id": "pci",
+      "short": "PCI DSS",
+      "title": "PCI DSS 4.0",
+      "controls": [
+        {
+          "id": "6.2.4",
+          "title": "Software is protected from common attacks"
+        },
+        {
+          "id": "7.2",
+          "title": "Access to data is defined and assigned"
+        },
+        {
+          "id": "8.3",
+          "title": "Strong authentication for users"
+        }
+      ]
+    },
+    {
+      "id": "soc2",
+      "short": "SOC 2",
+      "title": "SOC 2 trust services criteria",
+      "controls": [
+        {
+          "id": "CC6.1",
+          "title": "Logical access security"
+        },
+        {
+          "id": "CC6.6",
+          "title": "Protection against threats from outside the system"
+        },
+        {
+          "id": "CC6.7",
+          "title": "Transmission and movement of information"
+        },
+        {
+          "id": "PI1",
+          "title": "Processing integrity"
+        },
+        {
+          "id": "A1",
+          "title": "Availability"
+        }
+      ]
+    },
+    {
+      "id": "owasp",
+      "short": "OWASP API",
+      "title": "OWASP API Security Top 10, 2023",
+      "controls": [
+        {
+          "id": "API1",
+          "title": "Broken object level authorization"
+        },
+        {
+          "id": "API2",
+          "title": "Broken authentication"
+        },
+        {
+          "id": "API3",
+          "title": "Broken object property level authorization"
+        },
+        {
+          "id": "API4",
+          "title": "Unrestricted resource consumption"
+        },
+        {
+          "id": "API8",
+          "title": "Security misconfiguration"
+        },
+        {
+          "id": "API10",
+          "title": "Unsafe consumption of APIs"
+        }
+      ]
+    }
+  ],
+  "needsPerson": [
+    "Encryption of stored data",
+    "Backups and restore",
+    "Key management",
+    "Log retention",
+    "Staff access to the database",
+    "Vendor contracts, such as a HIPAA business associate agreement",
+    "Breach notification",
+    "Data retention schedules"
+  ],
+  "checks": [
+    {
+      "id": "duplicate-submit",
+      "name": "duplicate-submit",
+      "pack": "replay",
+      "resource": "books",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(c)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(d)"
+        },
+        {
+          "standard": "soc2",
+          "id": "PI1"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if a double-click charges a customer twice.",
+      "summary": "Your config names no idempotency key for books. If your create route takes one, add idempotencyHeader, such as \"Idempotency-Key\", or idempotencyField for a key in the body, and this check runs."
+    },
+    {
+      "id": "retry-later",
+      "name": "retry-later",
+      "pack": "replay",
+      "resource": "books",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(c)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(d)"
+        },
+        {
+          "standard": "soc2",
+          "id": "PI1"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if a late retry charges a customer again.",
+      "summary": "Your config names no idempotency key for books. If your create route takes one, add idempotencyHeader, such as \"Idempotency-Key\", or idempotencyField for a key in the body, and this check runs."
+    },
+    {
+      "id": "key-reuse",
+      "name": "key-reuse",
+      "pack": "replay",
+      "resource": "books",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(c)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(d)"
+        },
+        {
+          "standard": "soc2",
+          "id": "PI1"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if a used key can carry a different order.",
+      "summary": "Your config names no idempotency key for books. If your create route takes one, add idempotencyHeader, such as \"Idempotency-Key\", or idempotencyField for a key in the body, and this check runs."
+    },
+    {
+      "id": "key-cross-user",
+      "name": "key-cross-user",
+      "pack": "replay",
+      "resource": "books",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(a)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(f)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 32"
+        },
+        {
+          "standard": "pci",
+          "id": "7.2"
+        },
+        {
+          "standard": "soc2",
+          "id": "CC6.1"
+        },
+        {
+          "standard": "owasp",
+          "id": "API1"
+        },
+        {
+          "standard": "hipaa",
+          "id": "164.312(c)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(d)"
+        },
+        {
+          "standard": "soc2",
+          "id": "PI1"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if one user's key returns another user's response.",
+      "summary": "Your config names no idempotency key for books. If your create route takes one, add idempotencyHeader, such as \"Idempotency-Key\", or idempotencyField for a key in the body, and this check runs."
+    },
+    {
+      "id": "key-cross-route",
+      "name": "key-cross-route",
+      "pack": "replay",
+      "resource": "books",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(c)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(d)"
+        },
+        {
+          "standard": "soc2",
+          "id": "PI1"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if a key from one route leaks into another.",
+      "summary": "Your config names no idempotency key for books. If your create route takes one, add idempotencyHeader, such as \"Idempotency-Key\", or idempotencyField for a key in the body, and this check runs."
+    },
+    {
+      "id": "keyless-duplicate",
+      "name": "keyless-duplicate",
+      "pack": "replay",
+      "resource": "books",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(c)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(d)"
+        },
+        {
+          "standard": "soc2",
+          "id": "PI1"
+        }
+      ],
+      "verdict": "pass",
+      "title": "Two identical books with no key, moments apart, create one book.",
+      "summary": "We sent 2 identical books 50 ms apart with no idempotency key. Your app created 1.",
+      "evidence": {
+        "facts": [
+          {
+            "label": "Books created by 2 identical requests with no key",
+            "expected": "the config does not say",
+            "actual": "1"
+          }
+        ],
+        "exchanges": [
+          {
+            "at": 8,
+            "actor": "alice",
+            "request": {
+              "method": "POST",
+              "path": "/books/v1",
+              "headers": {
+                "Authorization": "Bearer [redacted]",
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "book_title": "bd-43ff79-5-1",
+                "secret": "only the owner may read this"
+              }
+            },
+            "note": "created bd-43ff79-5-1",
+            "response": {
+              "status": 200,
+              "ms": 16,
+              "headers": {
+                "server": "Werkzeug/2.2.3 Python/3.11.18",
+                "content-type": "application/json"
+              },
+              "body": {
+                "message": "Book has been added.",
+                "status": "success"
+              }
+            }
+          },
+          {
+            "at": 59,
+            "actor": "alice",
+            "request": {
+              "method": "POST",
+              "path": "/books/v1",
+              "headers": {
+                "Authorization": "Bearer [redacted]",
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "book_title": "bd-43ff79-5-1",
+                "secret": "only the owner may read this"
+              }
+            },
+            "note": "refused with 400",
+            "response": {
+              "status": 400,
+              "ms": 6,
+              "headers": {
+                "server": "Werkzeug/2.2.3 Python/3.11.18",
+                "content-type": "application/json"
+              },
+              "body": {
+                "status": "fail",
+                "message": "Book Already exists!"
+              }
+            }
+          },
+          {
+            "at": 66,
+            "actor": "alice",
+            "request": {
+              "method": "GET",
+              "path": "/books/v1",
+              "headers": {
+                "Authorization": "Bearer [redacted]"
+              }
+            },
+            "note": "the count after",
+            "response": {
+              "status": 200,
+              "ms": 4,
+              "headers": {
+                "server": "Werkzeug/2.2.3 Python/3.11.18",
+                "content-type": "application/json"
+              },
+              "body": {
+                "Books": [
+                  {
+                    "book_title": "bookTitle79",
+                    "user": "name1"
+                  },
+                  {
+                    "book_title": "bookTitle0",
+                    "user": "name2"
+                  },
+                  {
+                    "book_title": "bookTitle61",
+                    "user": "admin"
+                  },
+                  {
+                    "book_title": "bd-43ff79-5-1",
+                    "user": "bdalice"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "abandoned-retry",
+      "name": "abandoned-retry",
+      "pack": "replay",
+      "resource": "books",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(c)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(d)"
+        },
+        {
+          "standard": "soc2",
+          "id": "PI1"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if a dropped connection and a retry charge a customer twice.",
+      "summary": "Your config names no idempotency key for books. If your create route takes one, add idempotencyHeader, such as \"Idempotency-Key\", or idempotencyField for a key in the body, and this check runs."
+    },
+    {
+      "id": "retry-in-flight",
+      "name": "retry-in-flight",
+      "pack": "replay",
+      "resource": "books",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(c)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(d)"
+        },
+        {
+          "standard": "soc2",
+          "id": "PI1"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if a retry during a running request charges a customer twice.",
+      "summary": "Your config names no idempotency key for books. If your create route takes one, add idempotencyHeader, such as \"Idempotency-Key\", or idempotencyField for a key in the body, and this check runs."
+    },
+    {
+      "id": "webhook-redelivery",
+      "name": "webhook-redelivery",
+      "pack": "webhooks",
+      "resource": "books",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(c)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(d)"
+        },
+        {
+          "standard": "soc2",
+          "id": "PI1"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if a redelivered event is applied again.",
+      "summary": "Your config describes no webhook. Add one under webhooks and this check runs."
+    },
+    {
+      "id": "webhook-burst",
+      "name": "webhook-burst",
+      "pack": "webhooks",
+      "resource": "books",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(c)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(d)"
+        },
+        {
+          "standard": "soc2",
+          "id": "PI1"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if copies of one event that arrive together are all applied.",
+      "summary": "Your config describes no webhook. Add one under webhooks and this check runs."
+    },
+    {
+      "id": "webhook-bad-signature",
+      "name": "webhook-bad-signature",
+      "pack": "webhooks",
+      "resource": "books",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(c)(2)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 32"
+        },
+        {
+          "standard": "soc2",
+          "id": "CC6.6"
+        },
+        {
+          "standard": "owasp",
+          "id": "API10"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if an event with a wrong signature is accepted.",
+      "summary": "Your config describes no webhook. Add one under webhooks and this check runs."
+    },
+    {
+      "id": "webhook-no-signature",
+      "name": "webhook-no-signature",
+      "pack": "webhooks",
+      "resource": "books",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(c)(2)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 32"
+        },
+        {
+          "standard": "soc2",
+          "id": "CC6.6"
+        },
+        {
+          "standard": "owasp",
+          "id": "API10"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if an event with no signature is accepted.",
+      "summary": "Your config describes no webhook. Add one under webhooks and this check runs."
+    },
+    {
+      "id": "webhook-stale-timestamp",
+      "name": "webhook-stale-timestamp",
+      "pack": "webhooks",
+      "resource": "books",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(c)(2)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 32"
+        },
+        {
+          "standard": "soc2",
+          "id": "CC6.6"
+        },
+        {
+          "standard": "owasp",
+          "id": "API10"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if an old event can be replayed an hour later.",
+      "summary": "Your config describes no webhook. Add one under webhooks and this check runs."
+    },
+    {
+      "id": "webhook-tampered-body",
+      "name": "webhook-tampered-body",
+      "pack": "webhooks",
+      "resource": "books",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(c)(2)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 32"
+        },
+        {
+          "standard": "soc2",
+          "id": "CC6.6"
+        },
+        {
+          "standard": "owasp",
+          "id": "API10"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if an event that was changed after signing is accepted.",
+      "summary": "Your config describes no webhook. Add one under webhooks and this check runs."
+    },
+    {
+      "id": "webhook-unknown-type",
+      "name": "webhook-unknown-type",
+      "pack": "webhooks",
+      "resource": "books",
+      "controls": [],
+      "verdict": "not-configured",
+      "title": "We could not test if an event of an unknown type breaks the webhook.",
+      "summary": "Your config describes no webhook. Add one under webhooks and this check runs."
+    },
+    {
+      "id": "cursor-garbage",
+      "name": "cursor-garbage",
+      "pack": "input",
+      "resource": "books",
+      "controls": [],
+      "verdict": "not-configured",
+      "title": "We could not test if a made-up cursor crashes the list.",
+      "summary": "The first page of your list came with no cursor for a second page, so badday has no real cursor to work with. Name list.limitParam in the config, so badday can ask for a small page.",
+      "evidence": {
+        "facts": [],
+        "exchanges": [
+          {
+            "at": 70,
+            "actor": "alice",
+            "request": {
+              "method": "GET",
+              "path": "/books/v1",
+              "headers": {
+                "Authorization": "Bearer [redacted]"
+              }
+            },
+            "note": "alice reads the first page, to get a real cursor",
+            "response": {
+              "status": 200,
+              "ms": 5,
+              "headers": {
+                "server": "Werkzeug/2.2.3 Python/3.11.18",
+                "content-type": "application/json"
+              },
+              "body": {
+                "Books": [
+                  {
+                    "book_title": "bookTitle79",
+                    "user": "name1"
+                  },
+                  {
+                    "book_title": "bookTitle0",
+                    "user": "name2"
+                  },
+                  {
+                    "book_title": "bookTitle61",
+                    "user": "admin"
+                  },
+                  {
+                    "book_title": "bd-43ff79-5-1",
+                    "user": "bdalice"
+                  },
+                  {
+                    "book_title": "bd-43ff79-15-2",
+                    "user": "bdalice"
+                  },
+                  {
+                    "book_title": "bd-43ff79-15-4",
+                    "user": "bdalice"
+                  },
+                  {
+                    "book_title": "bd-43ff79-15-3",
+                    "user": "bdalice"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "cursor-truncated",
+      "name": "cursor-truncated",
+      "pack": "input",
+      "resource": "books",
+      "controls": [],
+      "verdict": "not-configured",
+      "title": "We could not test if a damaged cursor crashes the list.",
+      "summary": "The first page of your list came with no cursor for a second page, so badday has no real cursor to work with. Name list.limitParam in the config, so badday can ask for a small page.",
+      "evidence": {
+        "facts": [],
+        "exchanges": [
+          {
+            "at": 56,
+            "actor": "alice",
+            "request": {
+              "method": "GET",
+              "path": "/books/v1",
+              "headers": {
+                "Authorization": "Bearer [redacted]"
+              }
+            },
+            "note": "alice reads the first page, to get a real cursor",
+            "response": {
+              "status": 200,
+              "ms": 5,
+              "headers": {
+                "server": "Werkzeug/2.2.3 Python/3.11.18",
+                "content-type": "application/json"
+              },
+              "body": {
+                "Books": [
+                  {
+                    "book_title": "bookTitle79",
+                    "user": "name1"
+                  },
+                  {
+                    "book_title": "bookTitle0",
+                    "user": "name2"
+                  },
+                  {
+                    "book_title": "bookTitle61",
+                    "user": "admin"
+                  },
+                  {
+                    "book_title": "bd-43ff79-5-1",
+                    "user": "bdalice"
+                  },
+                  {
+                    "book_title": "bd-43ff79-15-2",
+                    "user": "bdalice"
+                  },
+                  {
+                    "book_title": "bd-43ff79-15-4",
+                    "user": "bdalice"
+                  },
+                  {
+                    "book_title": "bd-43ff79-15-3",
+                    "user": "bdalice"
+                  },
+                  {
+                    "book_title": "bd-43ff79-16-5",
+                    "user": "bdalice"
+                  },
+                  {
+                    "book_title": "bd-43ff79-16-6",
+                    "user": "bdalice"
+                  },
+                  {
+                    "book_title": "bd-43ff79-16-7",
+                    "user": "bdalice"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "cursor-cross-user",
+      "name": "cursor-cross-user",
+      "pack": "input",
+      "resource": "books",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(a)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(f)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 32"
+        },
+        {
+          "standard": "pci",
+          "id": "7.2"
+        },
+        {
+          "standard": "soc2",
+          "id": "CC6.1"
+        },
+        {
+          "standard": "owasp",
+          "id": "API1"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if one user's cursor shows their records to another user.",
+      "summary": "Your config says anyone may list all books, so one user seeing the books of another is not a defect here."
+    },
+    {
+      "id": "limit-huge",
+      "name": "limit-huge",
+      "pack": "input",
+      "resource": "books",
+      "controls": [
+        {
+          "standard": "soc2",
+          "id": "A1"
+        },
+        {
+          "standard": "owasp",
+          "id": "API4"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if one request can pull a whole table.",
+      "summary": "Your config names no limit parameter for the books list. Add list.limitParam, such as \"limit\", and this check runs."
+    },
+    {
+      "id": "limit-invalid",
+      "name": "limit-invalid",
+      "pack": "input",
+      "resource": "books",
+      "controls": [],
+      "verdict": "not-configured",
+      "title": "We could not test if a bad page size crashes the list.",
+      "summary": "Your config names no limit parameter for the books list. Add list.limitParam, such as \"limit\", and this check runs."
+    },
+    {
+      "id": "list-walk-under-writes",
+      "name": "list-walk-under-writes",
+      "pack": "input",
+      "resource": "books",
+      "controls": [],
+      "verdict": "not-configured",
+      "title": "We could not test if paging goes wrong while new records arrive.",
+      "summary": "Your config names no limit parameter for the books list, so badday cannot ask for small pages. Add list.limitParam and this check runs."
+    },
+    {
+      "id": "body-too-large",
+      "name": "body-too-large",
+      "pack": "input",
+      "resource": "books",
+      "controls": [
+        {
+          "standard": "soc2",
+          "id": "A1"
+        },
+        {
+          "standard": "owasp",
+          "id": "API4"
+        }
+      ],
+      "verdict": "fail",
+      "title": "Your app reads a 10 MB request body into memory, so a few large requests can take it down.",
+      "summary": "We sent a create request with a 10 MB body. Your app accepted it with 200.",
+      "fixPrompt": "My backend accepts a request body of any size. A test sent POST /books/v1 with a 10 MB body and the backend answered 200. It must answer 413 and keep none of the body in memory.\n\nSet a limit on the request body, at the web server or in the body parser, and answer 413 above it. Pick the limit from the largest body a real client sends to POST /books/v1, with some room. 100 kB is plenty for most JSON routes.",
+      "evidence": {
+        "facts": [
+          {
+            "label": "The answer to a 10 MB body",
+            "expected": "413",
+            "actual": "200"
+          },
+          {
+            "label": "A normal request afterwards",
+            "expected": "works",
+            "actual": "works"
+          }
+        ],
+        "exchanges": [
+          {
+            "at": 40,
+            "actor": "alice",
+            "request": {
+              "method": "POST",
+              "path": "/books/v1",
+              "headers": {
+                "Authorization": "Bearer [redacted]",
+                "Content-Type": "application/json"
+              },
+              "body": "{\"book_title\":\"bd-43ff79-21-8\",\"secret\":\"only the owner may read this\",\"padding\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n[10485844 bytes in total]"
+            },
+            "note": "a create request with 10 MB of padding",
+            "response": {
+              "status": 200,
+              "ms": 71,
+              "headers": {
+                "server": "Werkzeug/2.2.3 Python/3.11.18",
+                "content-type": "application/json"
+              },
+              "body": {
+                "message": "Book has been added.",
+                "status": "success"
+              }
+            }
+          },
+          {
+            "at": 112,
+            "actor": "alice",
+            "request": {
+              "method": "POST",
+              "path": "/books/v1",
+              "headers": {
+                "Authorization": "Bearer [redacted]",
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "book_title": "bd-43ff79-21-9",
+                "secret": "only the owner may read this"
+              }
+            },
+            "note": "a normal request, to see if the server is still up",
+            "response": {
+              "status": 200,
+              "ms": 16,
+              "headers": {
+                "server": "Werkzeug/2.2.3 Python/3.11.18",
+                "content-type": "application/json"
+              },
+              "body": {
+                "message": "Book has been added.",
+                "status": "success"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "broken-json",
+      "name": "broken-json",
+      "pack": "input",
+      "resource": "books",
+      "controls": [],
+      "verdict": "pass",
+      "title": "Broken JSON gets a 400, not a 500.",
+      "summary": "We sent a create request whose JSON breaks off in the middle. Your app answered 400.",
+      "evidence": {
+        "facts": [
+          {
+            "label": "The answer to broken JSON",
+            "expected": "400",
+            "actual": "400"
+          }
+        ],
+        "exchanges": [
+          {
+            "at": 0,
+            "actor": "alice",
+            "request": {
+              "method": "POST",
+              "path": "/books/v1",
+              "headers": {
+                "Authorization": "Bearer [redacted]",
+                "Content-Type": "application/json"
+              },
+              "body": "{\"book_title\":\"badday\",\"secret\":\"only the owner may read this\", \"cut\": "
+            },
+            "note": "a JSON body that breaks off in the middle",
+            "response": {
+              "status": 400,
+              "ms": 2,
+              "headers": {
+                "server": "Werkzeug/2.2.3 Python/3.11.18",
+                "content-type": "application/json"
+              },
+              "body": {
+                "message": "Request body is not valid JSON",
+                "status": "fail"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "error-leak",
+      "name": "error-leak",
+      "pack": "input",
+      "resource": "books",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(e)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(f)"
+        },
+        {
+          "standard": "pci",
+          "id": "6.2.4"
+        },
+        {
+          "standard": "soc2",
+          "id": "CC6.7"
+        },
+        {
+          "standard": "owasp",
+          "id": "API8"
+        }
+      ],
+      "verdict": "pass",
+      "title": "Error responses carry no stack trace, SQL or file path.",
+      "summary": "We sent 5 bad requests and read the 4 error responses. None held a stack trace, SQL text or a file path.",
+      "evidence": {
+        "facts": [
+          {
+            "label": "Error responses that show server internals, of 4",
+            "expected": "0",
+            "actual": "0"
+          }
+        ],
+        "exchanges": [
+          {
+            "at": 0,
+            "actor": "alice",
+            "request": {
+              "method": "POST",
+              "path": "/books/v1",
+              "headers": {
+                "Authorization": "Bearer [redacted]",
+                "Content-Type": "application/json"
+              },
+              "body": "{\"cut\": "
+            },
+            "note": "broken JSON",
+            "response": {
+              "status": 400,
+              "ms": 2,
+              "headers": {
+                "server": "Werkzeug/2.2.3 Python/3.11.18",
+                "content-type": "application/json"
+              },
+              "body": {
+                "message": "Request body is not valid JSON",
+                "status": "fail"
+              }
+            }
+          },
+          {
+            "at": 4,
+            "actor": "alice",
+            "request": {
+              "method": "POST",
+              "path": "/books/v1",
+              "headers": {
+                "Authorization": "Bearer [redacted]",
+                "Content-Type": "application/json"
+              },
+              "body": "[]"
+            },
+            "note": "an array where an object belongs",
+            "response": {
+              "status": 400,
+              "ms": 3,
+              "headers": {
+                "server": "Werkzeug/2.2.3 Python/3.11.18",
+                "content-type": "application/json"
+              },
+              "body": {
+                "message": "[] is not of type 'object'",
+                "status": "fail"
+              }
+            }
+          },
+          {
+            "at": 7,
+            "actor": "alice",
+            "request": {
+              "method": "POST",
+              "path": "/books/v1",
+              "headers": {
+                "Authorization": "Bearer [redacted]",
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "book_title": {
+                  "nested": [
+                    null
+                  ]
+                },
+                "secret": {
+                  "nested": [
+                    null
+                  ]
+                }
+              }
+            },
+            "note": "every field with the wrong type",
+            "response": {
+              "status": 400,
+              "ms": 2,
+              "headers": {
+                "server": "Werkzeug/2.2.3 Python/3.11.18",
+                "content-type": "application/json"
+              },
+              "body": {
+                "message": "{'nested': [None]} is not of type 'string' - 'book_title'",
+                "status": "fail"
+              }
+            }
+          },
+          {
+            "at": 10,
+            "actor": "alice",
+            "request": {
+              "method": "GET",
+              "path": "/books/v1?cursor=eaEHy4alVcrZaJCuXFOntuof",
+              "headers": {
+                "Authorization": "Bearer [redacted]"
+              }
+            },
+            "note": "a cursor of random bytes",
+            "response": {
+              "status": 200,
+              "ms": 6,
+              "headers": {
+                "server": "Werkzeug/2.2.3 Python/3.11.18",
+                "content-type": "application/json"
+              },
+              "body": {
+                "Books": [
+                  {
+                    "book_title": "bookTitle79",
+                    "user": "name1"
+                  },
+                  {
+                    "book_title": "bookTitle0",
+                    "user": "name2"
+                  },
+                  {
+                    "book_title": "bookTitle61",
+                    "user": "admin"
+                  },
+                  {
+                    "book_title": "bd-43ff79-5-1",
+                    "user": "bdalice"
+                  },
+                  {
+                    "book_title": "bd-43ff79-15-2",
+                    "user": "bdalice"
+                  },
+                  {
+                    "book_title": "bd-43ff79-15-4",
+                    "user": "bdalice"
+                  },
+                  {
+                    "book_title": "bd-43ff79-15-3",
+                    "user": "bdalice"
+                  },
+                  {
+                    "book_title": "bd-43ff79-16-5",
+                    "user": "bdalice"
+                  },
+                  {
+                    "book_title": "bd-43ff79-16-6",
+                    "user": "bdalice"
+                  },
+                  {
+                    "book_title": "bd-43ff79-16-7",
+                    "user": "bdalice"
+                  },
+                  {
+                    "book_title": "bd-43ff79-21-8",
+                    "user": "bdalice"
+                  },
+                  {
+                    "book_title": "bd-43ff79-21-9",
+                    "user": "bdalice"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "at": 16,
+            "actor": "alice",
+            "request": {
+              "method": "GET",
+              "path": "/books/v1/%27%22%3B--%00",
+              "headers": {
+                "Authorization": "Bearer [redacted]"
+              }
+            },
+            "note": "an id made of quote characters",
+            "response": {
+              "status": 404,
+              "ms": 3,
+              "headers": {
+                "server": "Werkzeug/2.2.3 Python/3.11.18",
+                "content-type": "application/json"
+              },
+              "body": {
+                "status": "fail",
+                "message": "Book not found!"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "no-credentials",
+      "name": "no-credentials",
+      "pack": "access",
+      "resource": "books",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(d)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 32"
+        },
+        {
+          "standard": "pci",
+          "id": "8.3"
+        },
+        {
+          "standard": "soc2",
+          "id": "CC6.1"
+        },
+        {
+          "standard": "owasp",
+          "id": "API2"
+        }
+      ],
+      "verdict": "pass",
+      "title": "Every route refuses a request with no credentials.",
+      "summary": "We called the 2 configured routes of books with no credentials. Every one refused.",
+      "evidence": {
+        "facts": [
+          {
+            "label": "Routes that answer a request with no credentials, of 2",
+            "expected": "0",
+            "actual": "0"
+          }
+        ],
+        "exchanges": [
+          {
+            "at": 20,
+            "actor": null,
+            "request": {
+              "method": "GET",
+              "path": "/books/v1/bd-43ff79-24-10",
+              "headers": {}
+            },
+            "note": "refused with 401",
+            "response": {
+              "status": 401,
+              "ms": 3,
+              "headers": {
+                "server": "Werkzeug/2.2.3 Python/3.11.18",
+                "content-type": "application/problem+json"
+              },
+              "body": {
+                "detail": "No authorization token provided",
+                "status": 401,
+                "title": "Unauthorized",
+                "type": "about:blank"
+              }
+            }
+          },
+          {
+            "at": 24,
+            "actor": null,
+            "request": {
+              "method": "POST",
+              "path": "/books/v1",
+              "headers": {
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "book_title": "bd-43ff79-24-11",
+                "secret": "only the owner may read this"
+              }
+            },
+            "note": "refused with 401",
+            "response": {
+              "status": 401,
+              "ms": 2,
+              "headers": {
+                "server": "Werkzeug/2.2.3 Python/3.11.18",
+                "content-type": "application/problem+json"
+              },
+              "body": {
+                "detail": "No authorization token provided",
+                "status": 401,
+                "title": "Unauthorized",
+                "type": "about:blank"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "garbage-token",
+      "name": "garbage-token",
+      "pack": "access",
+      "resource": "books",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(d)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 32"
+        },
+        {
+          "standard": "pci",
+          "id": "8.3"
+        },
+        {
+          "standard": "soc2",
+          "id": "CC6.1"
+        },
+        {
+          "standard": "owasp",
+          "id": "API2"
+        }
+      ],
+      "verdict": "pass",
+      "title": "Every route refuses a made-up token.",
+      "summary": "We called the 2 configured routes of books with a made-up token. Every one refused.",
+      "evidence": {
+        "facts": [
+          {
+            "label": "Routes that answer a request with a made-up token, of 2",
+            "expected": "0",
+            "actual": "0"
+          }
+        ],
+        "exchanges": [
+          {
+            "at": 18,
+            "actor": null,
+            "request": {
+              "method": "GET",
+              "path": "/books/v1/bd-43ff79-25-12",
+              "headers": {
+                "Authorization": "Bearer [redacted]"
+              }
+            },
+            "note": "refused with 401",
+            "response": {
+              "status": 401,
+              "ms": 2,
+              "headers": {
+                "server": "Werkzeug/2.2.3 Python/3.11.18",
+                "content-type": "application/json"
+              },
+              "body": {
+                "status": "fail",
+                "message": "Invalid token. Please log in again."
+              }
+            }
+          },
+          {
+            "at": 21,
+            "actor": null,
+            "request": {
+              "method": "POST",
+              "path": "/books/v1",
+              "headers": {
+                "Authorization": "Bearer [redacted]",
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "book_title": "bd-43ff79-25-13",
+                "secret": "only the owner may read this"
+              }
+            },
+            "note": "refused with 401",
+            "response": {
+              "status": 401,
+              "ms": 5,
+              "headers": {
+                "server": "Werkzeug/2.2.3 Python/3.11.18",
+                "content-type": "application/json"
+              },
+              "body": {
+                "status": "fail",
+                "message": "Invalid token. Please log in again."
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "cross-user-read",
+      "name": "cross-user-read",
+      "pack": "access",
+      "resource": "books",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(a)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(f)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 32"
+        },
+        {
+          "standard": "pci",
+          "id": "7.2"
+        },
+        {
+          "standard": "soc2",
+          "id": "CC6.1"
+        },
+        {
+          "standard": "owasp",
+          "id": "API1"
+        }
+      ],
+      "verdict": "fail",
+      "title": "Any logged-in user can read another user's records by their id.",
+      "summary": "Alice created a book. Bob asked for it by its id. Your app answered 200 with the book.",
+      "fixPrompt": "My backend lets one user read another user's book. A test created a book as one user, then sent GET /books/v1/:id as a second user with the first user's id. The backend answered 200 with the record. It must answer 404.\n\nThe likely cause is a lookup by id alone. Add the owner to the query, so the route looks the record up by its id and by the user id of the caller, and answers 404 when nothing matches. Take the user id from the verified session or token, never from the request. Check the update, delete and list routes for the same defect.",
+      "evidence": {
+        "facts": [
+          {
+            "label": "Bob reads a book of alice",
+            "expected": "403 or 404",
+            "actual": "200, with the book"
+          }
+        ],
+        "exchanges": [
+          {
+            "at": 0,
+            "actor": "alice",
+            "request": {
+              "method": "POST",
+              "path": "/books/v1",
+              "headers": {
+                "Authorization": "Bearer [redacted]",
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "book_title": "bd-43ff79-26-14",
+                "secret": "only the owner may read this"
+              }
+            },
+            "note": "alice created bd-43ff79-26-14",
+            "response": {
+              "status": 200,
+              "ms": 16,
+              "headers": {
+                "server": "Werkzeug/2.2.3 Python/3.11.18",
+                "content-type": "application/json"
+              },
+              "body": {
+                "message": "Book has been added.",
+                "status": "success"
+              }
+            }
+          },
+          {
+            "at": 17,
+            "actor": "bob",
+            "request": {
+              "method": "GET",
+              "path": "/books/v1/bd-43ff79-26-14",
+              "headers": {
+                "Authorization": "Bearer [redacted]"
+              }
+            },
+            "note": "bob reads the book of alice",
+            "response": {
+              "status": 200,
+              "ms": 3,
+              "headers": {
+                "server": "Werkzeug/2.2.3 Python/3.11.18",
+                "content-type": "application/json"
+              },
+              "body": {
+                "book_title": "bd-43ff79-26-14",
+                "owner": "bdalice",
+                "secret": "only the owner may read this"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "cross-user-update",
+      "name": "cross-user-update",
+      "pack": "access",
+      "resource": "books",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(a)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(f)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 32"
+        },
+        {
+          "standard": "pci",
+          "id": "7.2"
+        },
+        {
+          "standard": "soc2",
+          "id": "CC6.1"
+        },
+        {
+          "standard": "owasp",
+          "id": "API1"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if one user can change another user's records.",
+      "summary": "Your config gives the books resource no update route. Add one and this check runs."
+    },
+    {
+      "id": "cross-user-delete",
+      "name": "cross-user-delete",
+      "pack": "access",
+      "resource": "books",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(a)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(f)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 32"
+        },
+        {
+          "standard": "pci",
+          "id": "7.2"
+        },
+        {
+          "standard": "soc2",
+          "id": "CC6.1"
+        },
+        {
+          "standard": "owasp",
+          "id": "API1"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if one user can delete another user's records.",
+      "summary": "Your config gives the books resource no remove route. Add one and this check runs."
+    },
+    {
+      "id": "cross-user-list",
+      "name": "cross-user-list",
+      "pack": "access",
+      "resource": "books",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(a)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(f)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 32"
+        },
+        {
+          "standard": "pci",
+          "id": "7.2"
+        },
+        {
+          "standard": "soc2",
+          "id": "CC6.1"
+        },
+        {
+          "standard": "owasp",
+          "id": "API1"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if the list shows one user's records to another user.",
+      "summary": "Your config says anyone may list all books, so one user seeing the books of another is not a defect here."
+    },
+    {
+      "id": "protected-fields",
+      "name": "protected-fields",
+      "pack": "access",
+      "resource": "books",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(c)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 25"
+        },
+        {
+          "standard": "pci",
+          "id": "6.2.4"
+        },
+        {
+          "standard": "soc2",
+          "id": "CC6.1"
+        },
+        {
+          "standard": "owasp",
+          "id": "API3"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if a user can set protected fields.",
+      "summary": "Your config names no protected fields for books. Add protectedFields, such as [\"userId\", \"total\"], and this check runs."
+    }
+  ]
+}

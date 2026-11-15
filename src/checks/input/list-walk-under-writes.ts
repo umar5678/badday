@@ -1,6 +1,6 @@
 // Reads the whole list page by page while new records arrive.
 // A correct backend returns no record twice and skips none that existed at the start.
-import { cap, createMany, idOf, listPath, needsCursor, pageOf, statusOf } from '../../engine/resource.ts'
+import { cap, createMany, idOf, listPath, needsCreateAndList, pageOf, pager, pagesByNumber, statusOf } from '../../engine/resource.ts'
 import type { Check } from '../../engine/types.ts'
 
 const START = 30
@@ -18,7 +18,7 @@ export const listWalkUnderWrites: Check = {
   question: 'if paging goes wrong while new records arrive',
 
   needs(resource) {
-    const reason = needsCursor(resource)
+    const reason = needsCreateAndList(resource)
     if (reason) return reason
     return resource.list!.limitParam ? null : `Your config names no limit parameter for the ${resource.name} list, so badday cannot ask for small pages. Add list.limitParam and this check runs.`
   },
@@ -29,13 +29,11 @@ export const listWalkUnderWrites: Check = {
     const initial = await createMany(ctx, owner, START)
 
     const seen = new Map<string, number>()
-    let cursor: string | null = null
+    const step = pager(spec, PAGE)
     let pages = 0
     let written = 0
     for (; pages < MAX_PAGES; pages++) {
-      const params: Record<string, string> = { [spec.limitParam!]: String(PAGE) }
-      if (cursor) params[spec.cursorParam ?? 'cursor'] = cursor
-      const sent = await ctx.client.send({ actor: owner, method: 'GET', path: listPath(spec, params) })
+      const sent = await ctx.client.send({ actor: owner, method: 'GET', path: listPath(spec, step.params()) })
       const page = pageOf(sent, spec, resource.name)
       if (!page) throw new Error(`Page ${pages + 1} of the list answered ${statusOf(sent)}, so badday could not finish the walk`)
       for (const row of page.rows) {
@@ -43,8 +41,10 @@ export const listWalkUnderWrites: Check = {
         if (id) seen.set(id, (seen.get(id) ?? 0) + 1)
       }
       sent.note = `page ${pages + 1}, ${page.rows.length} ${resource.name}`
-      if (!page.next) { pages++; break }
-      cursor = page.next
+      if (pages === 0 && page.rows.length > PAGE) {
+        return { verdict: 'not-configured', summary: `Your list returned ${page.rows.length} ${resource.name} when badday asked for pages of ${PAGE}, so it does not page, and there is no paging to test. If the list pages by a different parameter, correct list.limitParam in the config.` }
+      }
+      if (!step.advance(page)) { pages++; break }
       if (written < MAX_WRITES) {
         await createMany(ctx, owner, PER_PAGE_WRITES)
         written += PER_PAGE_WRITES
@@ -60,6 +60,14 @@ export const listWalkUnderWrites: Check = {
       { label: `Of the first ${START}, never returned`, expected: '0', actual: String(skipped.length) },
     ]
     if (pages < 2) return { verdict: 'not-configured', facts, summary: `Your list returned everything in one page, though badday asked for pages of ${PAGE}. With one page there is no paging to test.` }
+    if ((twice.length || skipped.length) && pagesByNumber(spec)) {
+      // Paging by number shifts whenever a record arrives ahead of the reader. That is how it works, not a bug in one route.
+      return {
+        verdict: 'warning', facts,
+        title: 'Your list pages by number, so its pages shift while new records arrive.',
+        summary: `${story} ${twice.length} came back twice and ${skipped.length} of the first ${START} never came back. Every list that pages by ${spec.pageParam ? 'page number' : 'offset'} does this when it shows the newest record first. It matters if a client must see each record once, such as an export or a sync.`,
+      }
+    }
     if (twice.length || skipped.length) {
       return {
         verdict: 'fail', facts,

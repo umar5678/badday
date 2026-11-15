@@ -30,6 +30,11 @@ for (const [pack, name] of built) {
 }
 const missing = plannedNames.filter(n => !built.some(([, name]) => name === n))
 console.log(`\nproven ${provenCount} of ${plannedNames.length} planned, ${built.length} built, ${missing.length} not started`)
+if (proof?.wrapped && current) {
+  const rows = Object.entries(proof.wrapped)
+  const off = rows.filter(([, p]) => !p.expected).map(([name]) => name)
+  console.log(`wrapped dialect: ${rows.length - off.length} of ${rows.length} checks as expected${off.length ? '. Not as expected: ' + off.join(', ') : ''}`)
+}
 console.log(proof
   ? `last test run ${proof.at.slice(0, 16).replace('T', ' ')} UTC, ${current ? 'on the current code' : 'on older code, run pnpm test'}`
   : 'no test run yet, run pnpm test')

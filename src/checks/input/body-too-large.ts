@@ -1,5 +1,6 @@
-// Sends a create request with a 10 MB body. A correct backend answers 413 and stays up.
-import { createReq, crashed, idOf, ok, statusOf } from '../../engine/resource.ts'
+// Sends a create request with a 10 MB JSON body. A correct backend answers 413 and stays up.
+// Any other refusal is a warning, because it does not show that the size was the reason.
+import { crashed, createdId, createReq, ok, statusOf, withFields } from '../../engine/resource.ts'
 import type { Check } from '../../engine/types.ts'
 
 const SIZE = 10 * 1024 * 1024
@@ -19,14 +20,16 @@ export const bodyTooLarge: Check = {
   async run(ctx) {
     const { resource, owner, client } = ctx
     const big = createReq(ctx, owner, { note: 'a create request with 10 MB of padding', timeoutMs: 30_000 })
-    big.rawBody = JSON.stringify({ ...(big.body as object), padding: 'x'.repeat(SIZE) })
+    big.rawBody = JSON.stringify(withFields(resource, big.body as Record<string, unknown>, { padding: 'x'.repeat(SIZE) }))
+    // A raw body gets no content type from the client. Without one, a backend refuses the request for its type and never looks at its size.
+    big.headers = { ...big.headers, 'Content-Type': 'application/json' }
     delete big.body
     const sent = await client.send(big)
-    const bigId = ok(sent) ? idOf(ctx, sent.response!.body) : null
+    const bigId = createdId(ctx, sent)
     if (bigId) ctx.track(owner, bigId)
 
     const after = await client.send(createReq(ctx, owner, { note: 'a normal request, to see if the server is still up' }))
-    const afterId = ok(after) ? idOf(ctx, after.response!.body) : null
+    const afterId = createdId(ctx, after)
     if (afterId) ctx.track(owner, afterId)
 
     const facts = [
@@ -48,7 +51,13 @@ export const bodyTooLarge: Check = {
       }
     }
     if (sent.response!.status !== 413) {
-      return { verdict: 'pass', facts, title: 'A 10 MB body is refused, and the server stays up.', summary: `We sent a create request with a 10 MB body. Your app refused it with ${statusOf(sent)} and kept answering. 413 is the usual status for this.` }
+      // A 400 or 422 can come from a validator that ran after the whole body was read and parsed.
+      const slow = sent.response!.ms > 1000 ? ` It took ${Math.round(sent.response!.ms)} ms to answer, which suggests it read the whole body first.` : ''
+      return {
+        verdict: 'warning', facts,
+        title: 'A 10 MB body is refused, but not for its size.',
+        summary: `We sent a create request with a 10 MB JSON body. Your app refused it with ${statusOf(sent)} and kept answering. That status does not say the body was too large, so badday cannot tell if your app has a size limit or read all 10 MB and then rejected a field.${slow} A backend with a limit answers 413.`,
+      }
     }
     return { verdict: 'pass', facts, summary: 'We sent a create request with a 10 MB body. Your app answered 413, and a normal request right after it worked.' }
   },

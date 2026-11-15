@@ -1,6 +1,6 @@
 // A user sets the protected fields of the config, such as userId or total, in a create body and
 // in an update body. A correct backend ignores or refuses them.
-import { cap, createOne, createReq, idOf, ok, statusOf, withId } from '../../engine/resource.ts'
+import { cap, createdId, createOne, createReq, ok, recordOf, statusOf, withFields, withId } from '../../engine/resource.ts'
 import type { Check } from '../../engine/types.ts'
 
 /** A value of the same type as the honest one, which no backend would pick by itself. */
@@ -33,21 +33,21 @@ export const protectedFields: Check = {
     const taken = (doc: unknown) => fields.filter(f => doc && typeof doc === 'object' && JSON.stringify((doc as Record<string, unknown>)[f]) === JSON.stringify(attack[f]))
 
     const req = createReq(ctx, owner)
-    req.body = { ...(req.body as object), ...attack }
+    req.body = withFields(resource, req.body as Record<string, unknown>, attack)
     const created = await client.send(req)
-    const createdId = ok(created) ? idOf(ctx, created.response!.body) : null
-    if (createdId) ctx.track(owner, createdId)
-    const onCreate = ok(created) ? taken(created.response!.body) : []
+    const madeId = createdId(ctx, created)
+    if (madeId) ctx.track(owner, madeId)
+    const onCreate = ok(created) ? taken(recordOf(ctx, created.response!.body)) : []
     created.note = onCreate.length ? `the create set ${onCreate.join(', ')}` : ok(created) ? 'the create ignored the protected fields' : `the create was refused with ${statusOf(created)}`
 
     let onUpdate: string[] = []
     if (resource.update) {
-      const updated = await client.send({ actor: owner, method: resource.update.method, path: withId(resource.update.path, honest.id), body: { ...resource.update.body, ...attack } })
-      let doc: unknown = ok(updated) ? updated.response!.body : null
+      const updated = await client.send({ actor: owner, method: resource.update.method, path: withId(resource.update.path, honest.id), body: withFields(resource, resource.update.body, attack) })
+      let doc: unknown = ok(updated) ? recordOf(ctx, updated.response!.body) : null
       if (resource.get) {
         const read = await client.send({ actor: owner, method: 'GET', path: withId(resource.get, honest.id), note: `${owner} reads the record after the update` })
         // A record that vanished from its owner's view has a new owner.
-        doc = ok(read) ? read.response!.body : doc
+        doc = ok(read) ? recordOf(ctx, read.response!.body) : doc
       }
       onUpdate = taken(doc)
       updated.note = onUpdate.length ? `the update set ${onUpdate.join(', ')}` : ok(updated) ? 'the update ignored the protected fields' : `the update was refused with ${statusOf(updated)}`

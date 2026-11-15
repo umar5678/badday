@@ -53,6 +53,8 @@ const listSpec: Schema = {
     items: { type: 'string', description: 'The field of the response that holds the records. badday tries "data", "items" and "results" if absent.' },
     nextCursor: { type: 'string', description: 'The field of the response that holds the cursor of the next page. badday tries "nextCursor", "next_cursor" and "next" if absent.' },
     cursorParam: { type: 'string', description: 'The query parameter that takes a cursor. "cursor" if absent.' },
+    pageParam: { type: 'string', description: 'The query parameter that takes a page number, such as "page". Set it for a list that pages by number and has no cursor.' },
+    offsetParam: { type: 'string', description: 'The query parameter that takes an offset, such as "offset". Set it for a list that pages by offset and has no cursor.' },
     limitParam: { type: 'string', description: 'The query parameter that sets the page size, such as "limit". Four checks need it.' },
     maxLimit: { type: 'number', description: 'The largest page the backend may return. 100 if absent.' },
   },
@@ -96,11 +98,15 @@ export const configSchema: Schema = {
           list: { description: 'The route that lists records. A path, or an object that also names the paging parameters.', oneOf: [path, listSpec] },
           update: route('updates a record', 'PATCH', idPath),
           remove: { description: 'The route that deletes a record. badday uses it to delete what it created.', oneOf: [idPath, route('deletes a record', 'DELETE', idPath)] },
-          idField: { type: 'string', description: 'The field of a record that holds its id. "id" if absent.' },
-          idempotencyHeader: { type: 'string', description: 'The request header that carries an idempotency key, such as "Idempotency-Key". The replay checks need it.' },
+          idField: { type: 'string', description: 'The field of a record that holds its id, or the key the get route looks records up by, such as "slug". "id" if absent.' },
+          envelope: { type: 'string', description: 'The field that wraps the record in request and response bodies, such as "article" for { "article": {...} }. badday then writes the marker and reads the id inside it. Leave it out if only responses are wrapped: badday finds a record under "data" or the resource name by itself.' },
+          idempotencyHeader: { type: 'string', description: 'The request header that carries an idempotency key, such as "Idempotency-Key". The replay checks need it, or idempotencyField.' },
+          idempotencyField: { type: 'string', description: 'A field of the create body that carries the idempotency key, such as "transaction_id". Use it if the backend takes the key in the body and not in a header.' },
           duplicates: { type: 'string', enum: ['allowed', 'forbidden'], description: 'Says if two identical creates with no idempotency key are two legal records.' },
           protectedFields: { type: 'array', description: 'Fields only the server may set, such as ["userId", "total", "status"].', items: { type: 'string', description: 'A field name.' } },
-          markerField: { type: 'string', description: 'A free-text field of the create body, such as "note". badday writes a marker there, to count only its own records.' },
+          public: { type: 'array', description: 'The read routes that need no login, by design: ["list"], ["get"] or both. badday then does not report them as open, and does not report that one user can read the records of another there.', items: { type: 'string', enum: ['list', 'get'], description: '"list" or "get".' } },
+          shared: { type: 'array', description: 'The read routes where every logged-in user sees the records of every user, by design, such as a public feed: ["list"], ["get"] or both.', items: { type: 'string', enum: ['list', 'get'], description: '"list" or "get".' } },
+          markerField: { type: 'string', description: 'A free-text field of the record in the create body, such as "note" or "title". badday writes a marker there, to count only its own records. It can be the same field as idField, for a backend that looks records up by a name the client picks.' },
         },
       },
     },
@@ -133,6 +139,7 @@ export const configSchema: Schema = {
             properties: {
               list: { description: 'A list route that shows what events caused.', oneOf: [path, listSpec] },
               resource: { type: 'string', description: 'The name of a resource in this config whose list shows what events caused.' },
+              settleMs: { type: 'number', description: 'How long to wait after a delivery before badday reads the effect, in milliseconds. Set it if the backend answers first and handles the event in a queue.' },
             },
           },
         },
@@ -221,7 +228,12 @@ export function validateConfig(value: unknown): Problem[] {
     withId(`${at}.update.path`, r.update?.path)
     withId(typeof r.remove === 'string' ? `${at}.remove` : `${at}.remove.path`, typeof r.remove === 'string' ? r.remove : r.remove?.path)
     if (!r.create && !r.list) out.push({ path: at, problem: 'has no create route and no list route', fix: 'Add create, list or both. With neither, no check can run against this resource.' })
-    if (r.markerField && r.create?.body && typeof r.create.body[r.markerField] === 'object') {
+    const record = r.envelope ? r.create?.body?.[r.envelope] : r.create?.body
+    if (r.envelope && r.create?.body && typeof record !== 'object') {
+      out.push({ path: `${at}.envelope`, problem: `names "${r.envelope}", and the create body has no object in that field`, fix: `Write the create body as { "${r.envelope}": { ... } }, or remove envelope if the backend takes the fields at the top level.` })
+    }
+    if (r.idempotencyHeader && r.idempotencyField) out.push({ path: `${at}.idempotencyField`, problem: 'is set together with idempotencyHeader', fix: 'Keep the one your backend reads, and remove the other.' })
+    if (r.markerField && record && typeof (record as Record<string, unknown>)[r.markerField] === 'object') {
       out.push({ path: `${at}.markerField`, problem: `names "${r.markerField}", which is not a text field in the create body`, fix: 'Name a field that takes free text, such as a note or a description.' })
     }
   })

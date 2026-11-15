@@ -82,6 +82,15 @@ Rules for a config that tests the most:
 - Give \`markerField\` if the create body has a free-text field.
 - Leave out what the backend does not have. A check whose input is missing reports "not tested". It never reports a pass.
 
+Describe the backend as it is. Read one real create response and one real list response before you write the config:
+
+- If request and response bodies wrap the record, as \`{ "article": { ... } }\`, set \`envelope\` to that field. If only responses wrap it, under \`data\` or the name of the resource, set nothing. badday finds it.
+- If records are looked up by a slug or a name and not an id, set \`idField\` to that field. If the client picks that name, set \`markerField\` to the same field.
+- If the list pages by page number or offset, set \`list.pageParam\` or \`list.offsetParam\`. If it takes no page size at all, leave \`limitParam\` out.
+- If a read route is public or shared by design, such as a blog feed, name it in \`public\` or \`shared\`. Without that, badday reports it as a leak.
+- Set \`idempotencyHeader\` or \`idempotencyField\` only if the code reads one. Most backends have neither, and the replay checks then report "not tested".
+- If tokens expire or come from a login route, write \`badday.config.mjs\` in place of the JSON file. It can log in with \`fetch\` and top-level \`await\`, then \`export default\` the config. \`npx badday validate\` reads it the same way.
+
 ## The result of \`run --json\`
 
 One JSON document on stdout. \`checks\` is a list. Each check has:

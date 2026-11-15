@@ -149,7 +149,7 @@ const result = {
   target: 'http://localhost:3000',
   startedAt: '2026-11-14T16:42:00Z',
   durationMs: 41200,
-  records: { created: 512, deleted: 512, left: 0 },
+  records: { created: 512, deleted: 512, left: 0, unidentified: 0 },
   mappingLabel: MAPPING_LABEL,
   packs,
   standards,

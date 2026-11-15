@@ -244,6 +244,7 @@ function drawTop() {
     (R.durationMs / 1000).toFixed(1) + ' s · ',
     'created ' + R.records.created + ' records, deleted ' + R.records.deleted,
     R.records.left ? ', left ' + R.records.left + ' behind' : '',
+    R.records.unidentified ? ', and ' + R.records.unidentified + ' more creates succeeded without naming a record' : '',
   )
   document.title = 'badday report, ' + R.target
   document.getElementById('sample').hidden = !R.sample

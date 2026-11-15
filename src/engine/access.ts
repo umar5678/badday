@@ -1,19 +1,27 @@
 // What the access checks share.
 import { randomBytes } from 'node:crypto'
-import { createOne, createReq, crashed, idOf, ok, statusOf, withId } from './resource.ts'
+import { crashed, createdId, createOne, createReq, ok, recordOf, statusOf, withId } from './resource.ts'
 import type { Check, Ctx, Model, Req, Resource } from './types.ts'
 
 export function needsTwoUsers(resource: Resource, model: Model, route: 'get' | 'update' | 'remove' | 'list'): string | null {
   if (!model.other) return 'This check needs two users. Add a second actor to the config.'
   if (!resource.create) return `Your config gives the ${resource.name} resource no create route. Add one and this check runs.`
   if (!resource[route]) return `Your config gives the ${resource.name} resource no ${route} route. Add one and this check runs.`
+  if (route === 'get' || route === 'list') return sharedByDesign(resource, route)
   return null
+}
+
+/** The reason a check on one user reading another user's records has nothing to test, or null. */
+export function sharedByDesign(resource: Resource, route: 'get' | 'list'): string | null {
+  if (!resource.shared.includes(route)) return null
+  const who = resource.public.includes(route) ? 'anyone' : 'every logged-in user'
+  return `Your config says ${who} may ${route === 'list' ? `list all ${resource.name}` : `read any ${resource.singular} by its id`}, so one user seeing the ${resource.name} of another is not a defect here.`
 }
 
 /** Reads a record as its owner. Returns null if the backend says it is gone. */
 export async function readAs(ctx: Ctx, actor: string, id: string, note: string): Promise<Record<string, unknown> | null> {
   const sent = await ctx.client.send({ actor, method: 'GET', path: withId(ctx.resource.get!, id), note })
-  return ok(sent) ? sent.response!.body as Record<string, unknown> : null
+  return ok(sent) ? recordOf(ctx, sent.response!.body) ?? sent.response!.body as Record<string, unknown> : null
 }
 
 interface Lockout {
@@ -37,7 +45,11 @@ export function lockedRoutesCheck(spec: Lockout): Check {
     promise: spec.promise,
     consequence: spec.consequence,
     question: spec.question,
-    needs: () => null,
+    needs: resource => {
+      const guarded = (['list', 'get'] as const).filter(r => resource[r] && !resource.public.includes(r))
+      if (guarded.length || resource.create || resource.update || resource.remove) return null
+      return `Your config says every route of ${resource.name} is public, so no route is left that must refuse.`
+    },
 
     async run(ctx) {
       const { resource, owner, client } = ctx
@@ -45,8 +57,9 @@ export function lockedRoutesCheck(spec: Lockout): Check {
       const record = resource.create ? await createOne(ctx, owner, { quiet: true }) : null
 
       const probes: Req[] = []
-      if (resource.list) probes.push({ method: 'GET', path: resource.list.path })
-      if (resource.get && record) probes.push({ method: 'GET', path: withId(resource.get, record.id) })
+      // A route the config calls public is meant to answer, so it is not probed.
+      if (resource.list && !resource.public.includes('list')) probes.push({ method: 'GET', path: resource.list.path })
+      if (resource.get && record && !resource.public.includes('get')) probes.push({ method: 'GET', path: withId(resource.get, record.id) })
       if (resource.create) probes.push({ ...createReq(ctx, null), actor: null })
       if (resource.update && record) probes.push({ method: resource.update.method, path: withId(resource.update.path, record.id), body: resource.update.body ?? {} })
       // The delete goes last, and only against the record this check created.
@@ -61,7 +74,7 @@ export function lockedRoutesCheck(spec: Lockout): Check {
         if (ok(sent)) open.push(label)
         else if (crashed(sent)) broke.push(label)
         // A create that got through made a record nobody owns. Try to delete it as the owner.
-        const strayId = ok(sent) && probe.method === resource.create?.method && probe.path === resource.create?.path ? idOf(ctx, sent.response!.body) : null
+        const strayId = probe.method === resource.create?.method && probe.path === resource.create?.path ? createdId(ctx, sent) : null
         if (strayId) ctx.track(owner, strayId)
       }
 

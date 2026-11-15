@@ -29,15 +29,19 @@ export function buildModel(config: Config): Model {
       name: r.name,
       singular: r.name.endsWith('s') ? r.name.slice(0, -1) : r.name,
       idField: r.idField ?? 'id',
+      envelope: r.envelope,
       create: route(r.create, 'POST'),
       get: r.get,
       list,
       update: route(r.update, 'PATCH'),
       remove: route(r.remove, 'DELETE'),
       idempotencyHeader: r.idempotencyHeader,
+      idempotencyField: r.idempotencyField,
       duplicates: r.duplicates,
       protectedFields: r.protectedFields ?? [],
       markerField: r.markerField,
+      public: r.public ?? [],
+      shared: [...new Set([...(r.shared ?? []), ...(r.public ?? [])])],
     }
   })
   return { base, actors: config.actors, owner: names[0], other: names[1] ?? null, resources, webhooks: config.webhooks ?? [] }

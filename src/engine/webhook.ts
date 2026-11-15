@@ -1,6 +1,6 @@
 // What the webhook checks share: building an event, signing it, delivering it, and counting what it did.
 import { createHmac } from 'node:crypto'
-import { an, createOne, ok, statusOf, walk } from './resource.ts'
+import { an, createOne, ok, sleep, statusOf, walk } from './resource.ts'
 import type { Check, Ctx, Exchange, ListSpec, Model, Resource, WebhookConfig } from './types.ts'
 
 let counter = 0
@@ -59,6 +59,8 @@ export const deliver = (ctx: Ctx, raw: string, headers: Record<string, string>, 
 /** How many rows of the effect list mention one record. Each check pays its own record, so this counts only its own events. */
 export async function effects(ctx: Ctx, recordId: string, note: string): Promise<number> {
   const { spec, name } = effectList(ctx.model, ctx.webhook!)!
+  // A backend that answers first and works later needs a moment before the effect shows.
+  if (ctx.webhook!.effect.settleMs) await sleep(ctx.webhook!.effect.settleMs)
   const rows = await walk(ctx, ctx.owner, spec, name, { note })
   return rows.filter(row => JSON.stringify(row).includes(JSON.stringify(recordId))).length
 }

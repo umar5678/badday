@@ -7,6 +7,8 @@ import type { Check, CheckResult, Config, Ctx, EvidenceExchange, Exchange, Model
 
 export const VERSION = '0.1.0'
 const BODY_LIMIT = 2000
+const PROBE_TIMEOUT_MS = 4000
+const STALL_LIMIT_MS = 90_000
 const DROPPED_HEADERS = /^(date|connection|keep-alive|transfer-encoding|content-length)$/i
 
 export interface RunOptions {
@@ -41,6 +43,13 @@ function toEvidence(exchanges: Exchange[]): EvidenceExchange[] {
   })
 }
 
+/** The titles are written about the orders of a shop. For another resource, they name its records. */
+function named(title: string, resource: Resource): string {
+  if (resource.name === 'orders') return title
+  const one = resource.singular
+  return title.replace(/\ban order\b/g, (/^[aeiou]/i.test(one) ? 'an ' : 'a ') + one).replace(/\borders\b/g, resource.name).replace(/\border\b/g, one)
+}
+
 interface Job { check: Check; resource: Resource; webhook?: WebhookConfig }
 
 /** The resource a webhook event points at, through a placeholder such as "$orders.id". */
@@ -56,17 +65,18 @@ async function runOne({ check, resource, webhook }: Job, model: Model, marker: s
   if (reason) return { ...base, verdict: 'not-configured', title: `We could not test ${check.question}.`, summary: reason }
 
   const client = new Client(model)
-  const tracked: { actor: string; id: string }[] = []
+  const tracked = new Map<string, { actor: string; id: string }>()
   const ctx: Ctx = {
     model, resource, webhook, client, marker, owner: model.owner, other: model.other,
-    track: (actor, id) => { tracked.push({ actor, id }) },
+    track: (actor, id) => { tracked.set(id, { actor, id }) },
+    unidentified: () => { records.unidentified++ },
   }
   let result: CheckResult
   try {
     const outcome = await check.run(ctx)
     const title = outcome.title ?? (outcome.verdict === 'pass' ? check.promise : outcome.verdict === 'fail' ? check.consequence : outcome.verdict === 'warning' ? `We could not tell ${check.question}.` : `We could not test ${check.question}.`)
     result = {
-      ...base, verdict: outcome.verdict, title, summary: outcome.summary, fixPrompt: outcome.fixPrompt,
+      ...base, verdict: outcome.verdict, title: named(title, resource), summary: outcome.summary, fixPrompt: outcome.fixPrompt,
       evidence: { facts: outcome.facts ?? [], exchanges: toEvidence(client.exchanges) },
     }
   } catch (err) {
@@ -77,15 +87,53 @@ async function runOne({ check, resource, webhook }: Job, model: Model, marker: s
     }
   }
 
-  records.created += tracked.length
+  records.created += tracked.size
   if (resource.remove) {
     const cleaner = new Client(model)
-    for (const { actor, id } of tracked) {
+    for (const { actor, id } of tracked.values()) {
       const gone = await cleaner.send({ actor, method: resource.remove.method, path: resource.remove.path.replace(':id', encodeURIComponent(id)), quiet: true })
       if (gone.response && (gone.response.status < 300 || gone.response.status === 404)) records.deleted++
     }
   }
   return result
+}
+
+/**
+ * True if the target still does real work. The probe reads the list of the resource as its owner,
+ * because a backend with a stuck database still answers 404 on an unknown path in a millisecond.
+ */
+async function answers(model: Model, resource: Resource): Promise<boolean> {
+  const path = resource.list?.path ?? '/'
+  const probe = await new Client(model).send({ actor: resource.list ? model.owner : null, method: 'GET', path, quiet: true, timeoutMs: PROBE_TIMEOUT_MS })
+  return !!probe.response
+}
+
+/**
+ * Looks if the target still answers after a check. If not, waits for it to come back.
+ * Returns how long it was gone, in milliseconds, or null if it never came back.
+ */
+async function stallAfterCheck(model: Model, resource: Resource): Promise<number | null> {
+  if (await answers(model, resource)) return 0
+  const since = performance.now()
+  while (performance.now() - since < STALL_LIMIT_MS) {
+    await new Promise(r => setTimeout(r, 1000))
+    if (await answers(model, resource)) return Math.round(performance.now() - since) + PROBE_TIMEOUT_MS
+  }
+  return null
+}
+
+/** A check that left the target unable to answer has found something, whatever its own verdict was. */
+function withStall(result: CheckResult, ms: number | null): CheckResult {
+  const time = ms === null ? `more than ${STALL_LIMIT_MS / 1000} seconds` : `about ${Math.round(ms / 1000)} seconds`
+  const facts = [...(result.evidence?.facts ?? []), { label: 'Time your app answered nothing after this check', expected: '0 seconds', actual: time }]
+  return {
+    ...result,
+    verdict: 'fail',
+    title: `These requests left your app unable to answer anyone for ${time}.`,
+    summary: `${result.summary} After the last request of this check, your app answered nothing for ${time}, not even a plain read of the list.`,
+    fixPrompt: result.fixPrompt ?? `My backend stopped answering every request for ${time} after a test sent it the requests of the "${result.name}" check. The requests and their answers are in the evidence. Find what they exhaust: a database connection pool held by open transactions, a blocked event loop, or a worker that died. A burst of requests must slow the backend down, not stop it.`,
+    evidence: { facts, exchanges: result.evidence?.exchanges ?? [] },
+  }
 }
 
 export async function run(config: Config, opts: RunOptions): Promise<Result> {
@@ -117,11 +165,23 @@ export async function run(config: Config, opts: RunOptions): Promise<Result> {
   const startedAt = new Date()
   const started = performance.now()
   const runId = 'bd-' + randomBytes(3).toString('hex')
-  const records = { created: 0, deleted: 0, left: 0 }
+  const records = { created: 0, deleted: 0, left: 0, unidentified: 0 }
   const checks: CheckResult[] = []
   // One at a time. Each check gets its own records, and no check shares a moment with another.
+  let dead: string | null = null
   for (const [i, job] of jobs.entries()) {
-    checks.push(await runOne(job, model, runId + '-' + i, records))
+    if (dead) {
+      const reason = `Your app stopped answering during the ${dead} check and did not come back, so badday stopped there. Restart your app and run this check alone with --only ${job.check.name}.`
+      checks.push({ ...(await runOne({ ...job, check: { ...job.check, needs: () => reason } }, model, runId + '-' + i, records)) })
+      continue
+    }
+    let result = await runOne(job, model, runId + '-' + i, records)
+    if (result.verdict !== 'not-configured') {
+      const stall = await stallAfterCheck(model, job.resource)
+      if (stall !== 0) result = withStall(result, stall)
+      if (stall === null) dead = job.check.name
+    }
+    checks.push(result)
   }
   records.left = records.created - records.deleted
 

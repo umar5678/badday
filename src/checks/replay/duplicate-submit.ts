@@ -1,6 +1,6 @@
 // Sends 20 copies of one create request, with one idempotency key, at the same instant.
 // A correct backend creates 1 record.
-import { cap, createReq, idOf, needsKeyedCreate, newRecords, ok, snapshot } from '../../engine/resource.ts'
+import { cap, createdId, createReq, keyed, keyName, needsKeyedCreate, newRecords, ok, snapshot } from '../../engine/resource.ts'
 import type { Check } from '../../engine/types.ts'
 
 const COPIES = 20
@@ -18,17 +18,16 @@ export const duplicateSubmit: Check = {
   async run(ctx) {
     const { resource, owner, client } = ctx
     const { name, singular } = resource
-    const header = resource.idempotencyHeader!
     const before = await snapshot(ctx, owner)
 
-    const req = createReq(ctx, owner, { headers: { [header]: ctx.marker + '-dup' } })
+    const req = keyed(resource, createReq(ctx, owner), ctx.marker + '-dup')
     const sent = await client.burst(Array.from({ length: COPIES }, () => ({ ...req })))
 
     const accepted = sent.filter(ok)
     const returned = new Set<string>()
     for (const exchange of sent) {
       const status = exchange.response?.status
-      const id = ok(exchange) ? idOf(ctx, exchange.response!.body) : null
+      const id = createdId(ctx, exchange)
       if (id) {
         exchange.note = returned.size === 0 ? `created ${id}` : returned.has(id) ? `returned ${id} again` : `created ${id}, a new ${singular}`
         returned.add(id)
@@ -50,7 +49,7 @@ export const duplicateSubmit: Check = {
         verdict: 'fail', facts,
         summary: `${copies} Your app created ${created.length} ${name}.`,
         fixPrompt:
-          `My backend creates duplicate ${name} when the same request arrives more than once at the same time. A test sent ${method} ${path} ${COPIES} times in the same instant with the same ${header} header, and the backend created ${created.length} ${name}. It must create 1 ${singular} and return that ${singular} to all ${COPIES} requests.\n\n` +
+          `My backend creates duplicate ${name} when the same request arrives more than once at the same time. A test sent ${method} ${path} ${COPIES} times in the same instant with the same ${keyName(resource)}, and the backend created ${created.length} ${name}. It must create 1 ${singular} and return that ${singular} to all ${COPIES} requests.\n\n` +
           `The likely cause is a check-then-insert race. The code looks up the key, finds nothing, then inserts, and all ${COPIES} requests pass the lookup before any insert lands.\n\n` +
           `Store the idempotency key in a column with a unique constraint, and insert the key and the ${singular} in one transaction. When the insert hits the constraint, read the stored ${singular} and return it with the original status code. Do not use an in-memory lock, because that fails as soon as two server processes run.`,
       }

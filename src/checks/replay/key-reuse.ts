@@ -1,6 +1,6 @@
 // Sends a create request, then a different body under the same key.
 // A correct backend refuses the second request and creates nothing.
-import { cap, createReq, idOf, needsKeyedCreate, newRecords, ok, snapshot } from '../../engine/resource.ts'
+import { cap, createdId, createReq, keyed, keyName, needsKeyedCreate, newRecords, ok, recordFields, snapshot, withFields } from '../../engine/resource.ts'
 import type { Check } from '../../engine/types.ts'
 
 export const keyReuse: Check = {
@@ -24,16 +24,16 @@ export const keyReuse: Check = {
     const { resource, owner, client } = ctx
     const { name, singular } = resource
     const before = await snapshot(ctx, owner)
-    const headers = { [resource.idempotencyHeader!]: ctx.marker + '-reuse' }
+    const key = ctx.marker + '-reuse'
 
-    const first = await client.send(createReq(ctx, owner, { headers }))
-    const firstId = ok(first) ? idOf(ctx, first.response!.body) : null
+    const first = await client.send(keyed(resource, createReq(ctx, owner), key))
+    const firstId = createdId(ctx, first)
     first.note = firstId ? `created ${firstId}` : 'the first request'
     // createReq stamps a new marker value, and the update body changes a real field if there is one.
-    const changed = createReq(ctx, owner, { headers })
-    changed.body = { ...(changed.body as object), ...resource.update?.body }
-    const second = await client.send(changed)
-    const secondId = ok(second) ? idOf(ctx, second.response!.body) : null
+    const changed = createReq(ctx, owner)
+    changed.body = withFields(resource, changed.body as Record<string, unknown>, recordFields(resource, resource.update?.body))
+    const second = await client.send(keyed(resource, changed, key))
+    const secondId = createdId(ctx, second)
     second.note = !ok(second) ? `refused with ${second.response?.status ?? 'no answer'}`
       : secondId === firstId ? `answered ${second.response!.status} with ${firstId}, the first ${singular}` : `created ${secondId}, a new ${singular}`
 
@@ -52,7 +52,7 @@ export const keyReuse: Check = {
           ? `${story} Your app answered ${second.response!.status} with the first ${singular}. The client believes its new ${singular} went through, and it did not.`
           : `${story} Your app created a second ${singular} under the used key.`,
         fixPrompt:
-          `My backend accepts a reused idempotency key with a different request body. A test sent ${resource.create!.method} ${resource.create!.path} with a ${resource.idempotencyHeader} header, then sent a different body with the same key. The backend answered ${second.response!.status}. It must refuse the second request with 422 and create nothing.\n\n` +
+          `My backend accepts a reused idempotency key with a different request body. A test sent ${resource.create!.method} ${resource.create!.path} with the ${keyName(resource)}, then sent a different body with the same key. The backend answered ${second.response!.status}. It must refuse the second request with 422 and create nothing.\n\n` +
           'Store a hash of the request body next to the key. When a request arrives with a known key, compare the hashes. If they are equal, return the saved response. If they differ, answer 422 with a message that says the key was used with a different request.',
       }
     }

@@ -1,5 +1,5 @@
 // Sends a create request whose body is not valid JSON. A correct backend answers 400, not 500.
-import { crashed, idOf, ok, statusOf } from '../../engine/resource.ts'
+import { crashed, createdId, ok, statusOf } from '../../engine/resource.ts'
 import type { Check } from '../../engine/types.ts'
 
 export const brokenJson: Check = {
@@ -18,7 +18,7 @@ export const brokenJson: Check = {
     const { create } = ctx.resource
     const raw = JSON.stringify(create!.body ?? {}).slice(0, -1) + ', "cut": '
     const sent = await ctx.client.send({ actor: ctx.owner, method: create!.method, path: create!.path, rawBody: raw, headers: { 'Content-Type': 'application/json' }, note: 'a JSON body that breaks off in the middle' })
-    const id = ok(sent) ? idOf(ctx, sent.response!.body) : null
+    const id = createdId(ctx, sent)
     if (id) ctx.track(ctx.owner, id)
 
     const facts = [{ label: 'The answer to broken JSON', expected: '400', actual: statusOf(sent) }]

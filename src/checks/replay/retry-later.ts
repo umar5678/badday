@@ -1,6 +1,6 @@
 // Sends one create request, waits, and sends it again with the same key.
 // A correct backend returns the first response again and creates nothing.
-import { cap, createReq, idOf, needsKeyedCreate, newRecords, ok, sleep, snapshot } from '../../engine/resource.ts'
+import { cap, createdId, createReq, keyed, keyName, needsKeyedCreate, newRecords, ok, sleep, snapshot } from '../../engine/resource.ts'
 import type { Check } from '../../engine/types.ts'
 
 const WAIT_MS = 1000
@@ -18,14 +18,14 @@ export const retryLater: Check = {
     const { resource, owner, client } = ctx
     const { name, singular } = resource
     const before = await snapshot(ctx, owner)
-    const req = createReq(ctx, owner, { headers: { [resource.idempotencyHeader!]: ctx.marker + '-later' } })
+    const req = keyed(resource, createReq(ctx, owner), ctx.marker + '-later')
 
     const first = await client.send({ ...req })
-    const firstId = ok(first) ? idOf(ctx, first.response!.body) : null
+    const firstId = createdId(ctx, first)
     first.note = firstId ? `created ${firstId}` : 'the first request'
     await sleep(WAIT_MS)
     const second = await client.send({ ...req })
-    const secondId = ok(second) ? idOf(ctx, second.response!.body) : null
+    const secondId = createdId(ctx, second)
     second.note = !ok(second) ? `refused with ${second.response?.status ?? 'no answer'}`
       : secondId === firstId ? `returned ${secondId} again` : `created ${secondId}, a new ${singular}`
 
@@ -39,7 +39,7 @@ export const retryLater: Check = {
         verdict: 'fail', facts,
         summary: `${story} Your app created ${created.length} ${name}.`,
         fixPrompt:
-          `My backend creates a second ${singular} when a client retries a request that already finished. A test sent ${resource.create!.method} ${resource.create!.path} with a ${resource.idempotencyHeader} header, waited ${WAIT_MS / 1000} second and sent the same request with the same key. The backend created ${created.length} ${name}. It must create 1 and answer the retry with the first response.\n\n` +
+          `My backend creates a second ${singular} when a client retries a request that already finished. A test sent ${resource.create!.method} ${resource.create!.path} with the ${keyName(resource)}, waited ${WAIT_MS / 1000} second and sent the same request with the same key. The backend created ${created.length} ${name}. It must create 1 and answer the retry with the first response.\n\n` +
           'The likely cause is a key store that forgets too soon, such as a cache with a short expiry, or a key that is never saved after the insert.\n\n' +
           `Save the key in the database in the same transaction as the ${singular}, with the response status and body. Keep keys for at least 24 hours. On a retry, look the key up first and return the saved response.`,
       }

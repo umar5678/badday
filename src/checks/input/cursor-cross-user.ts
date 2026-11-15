@@ -1,5 +1,6 @@
 // One user gets a real cursor. A second user sends it. A correct backend returns none of the first user's rows.
 import { cap, idOf, listPath, needsCursor, NO_CURSOR, pageOf, realCursor, statusOf } from '../../engine/resource.ts'
+import { sharedByDesign } from '../../engine/access.ts'
 import type { Check } from '../../engine/types.ts'
 
 export const cursorCrossUser: Check = {
@@ -12,7 +13,7 @@ export const cursorCrossUser: Check = {
 
   needs(resource, model) {
     if (!model.other) return 'This check needs two users. Add a second actor to the config.'
-    return needsCursor(resource)
+    return needsCursor(resource) ?? sharedByDesign(resource, 'list')
   },
 
   async run(ctx) {

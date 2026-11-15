@@ -1,6 +1,6 @@
 // Uses the key of a create request on the update route of a different record.
 // A correct backend does not answer the update with the saved response of the create.
-import { createReq, idOf, needsKeyedCreate, newRecords, ok, snapshot } from '../../engine/resource.ts'
+import { createdId, createReq, idOf, keyed, keyName, needsKeyedCreate, newRecords, ok, snapshot } from '../../engine/resource.ts'
 import type { Check } from '../../engine/types.ts'
 
 export const keyCrossRoute: Check = {
@@ -23,19 +23,19 @@ export const keyCrossRoute: Check = {
     const { singular } = resource
     const update = resource.update!
     const before = await snapshot(ctx, owner)
-    const headers = { [resource.idempotencyHeader!]: ctx.marker + '-route' }
+    const key = ctx.marker + '-route'
 
-    const keyed = await client.send(createReq(ctx, owner, { headers }))
-    const keyedId = ok(keyed) ? idOf(ctx, keyed.response!.body) : null
-    keyed.note = keyedId ? `created ${keyedId} with the key` : 'the keyed create'
+    const first = await client.send(keyed(resource, createReq(ctx, owner), key))
+    const keyedId = createdId(ctx, first)
+    first.note = keyedId ? `created ${keyedId} with the key` : 'the keyed create'
     const plain = await client.send(createReq(ctx, owner))
-    const plainId = ok(plain) ? idOf(ctx, plain.response!.body) : null
+    const plainId = createdId(ctx, plain)
     plain.note = plainId ? `created ${plainId} with no key` : 'the second create'
 
     await newRecords(ctx, owner, before, [keyedId, plainId])
     if (!keyedId || !plainId) return { verdict: 'warning', summary: 'Your app refused a create request, so this check proves nothing.' }
 
-    const patch = await client.send({ actor: owner, method: update.method, path: update.path.replace(':id', encodeURIComponent(plainId)), body: update.body ?? {}, headers })
+    const patch = await client.send(keyed(resource, { actor: owner, method: update.method, path: update.path.replace(':id', encodeURIComponent(plainId)), body: update.body ?? {} }, key))
     const answeredId = ok(patch) ? idOf(ctx, patch.response!.body) : null
     const leaked = answeredId === keyedId
     patch.note = leaked ? `answered with ${keyedId}, the saved response of the create` : `answered ${patch.response?.status ?? 'nothing'}`
@@ -47,7 +47,7 @@ export const keyCrossRoute: Check = {
         verdict: 'fail', facts,
         summary: `${story} Your app answered the update with the first ${singular}.`,
         fixPrompt:
-          `My backend shares idempotency keys across routes. A test sent ${resource.create!.method} ${resource.create!.path} with a ${resource.idempotencyHeader} header, then sent ${update.method} ${update.path} for a different ${singular} with the same key. The backend answered the update with the saved response of the create.\n\n` +
+          `My backend shares idempotency keys across routes. A test sent ${resource.create!.method} ${resource.create!.path} with the ${keyName(resource)}, then sent ${update.method} ${update.path} for a different ${singular} with the same key. The backend answered the update with the saved response of the create.\n\n` +
           'Make the key lookup the user id, the HTTP method and the route together with the key. A key saved for one route must never match a request to another route.',
       }
     }

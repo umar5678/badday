@@ -1,5 +1,9 @@
 // A small shop backend with orders, refunds and a payment webhook. It keeps its data in memory.
 // Each defect below is a real production bug. shop-broken turns all of them on, shop-fixed none.
+//
+// The shop speaks two dialects, and neither one is a defect. "flat" is the tidy API of a tutorial.
+// "wrapped" is the shape many real backends have: bodies wrapped as { "order": {...} }, lists that
+// page by number with page and per_page, and the idempotency key in the request_id field of the body.
 import http from 'node:http'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -37,6 +41,8 @@ export const DEFECTS = [
 ] as const
 export type Defect = (typeof DEFECTS)[number]
 
+export type Dialect = 'flat' | 'wrapped'
+
 export const WEBHOOK_SECRET = 'whsec_test'
 export const TOKENS: Record<string, string> = { 'alice-token': 'usr_alice', 'bob-token': 'usr_bob' }
 
@@ -62,9 +68,22 @@ class HttpError extends Error {
 const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
 const newId = (prefix: string) => prefix + '_' + randomBytes(6).toString('hex')
 
-export function createShop(defectList: Iterable<Defect> = []): http.Server {
+export function createShop(defectList: Iterable<Defect> = [], dialect: Dialect = 'flat'): http.Server {
   const defects = new Set<string>(defectList)
   const has = (d: Defect) => defects.has(d)
+  const wrapped = dialect === 'wrapped'
+  const one = (table: string) => table.slice(0, -1)
+  /** A record as the dialect sends it. */
+  const wrap = (table: string, doc: Doc): unknown => wrapped ? { [one(table)]: doc } : doc
+  /** The fields of a record in a request body. */
+  const fieldsOf = (table: string, body: Record<string, unknown>): Record<string, unknown> => {
+    if (!wrapped) return body
+    const inner = body[one(table)]
+    if (!inner || typeof inner !== 'object' || Array.isArray(inner)) throw new HttpError(400, `the body must hold the ${one(table)} as { "${one(table)}": { ... } }`)
+    return inner as Record<string, unknown>
+  }
+  const keyOf = (req: IncomingMessage, fields: Record<string, unknown>): string | undefined =>
+    wrapped ? (typeof fields.request_id === 'string' ? fields.request_id : undefined) : req.headers['idempotency-key'] as string | undefined
 
   let seq = 0
   const tables: Record<string, Map<string, Row>> = { orders: new Map(), refunds: new Map(), payments: new Map() }
@@ -114,8 +133,7 @@ export function createShop(defectList: Iterable<Defect> = []): http.Server {
     throw new HttpError(400, 'the body is not a JSON object')
   }
 
-  async function idempotent(req: IncomingMessage, user: string, action: string, body: unknown, make: () => Promise<Reply>): Promise<Reply> {
-    const key = req.headers['idempotency-key'] as string | undefined
+  async function idempotent(key: string | undefined, req: IncomingMessage, user: string, action: string, body: unknown, make: () => Promise<Reply>): Promise<Reply> {
     if (!key) return make()
     const scope = has('idempotency-global-keys') ? key : user + '|' + action + '|' + key
     const fingerprint = JSON.stringify(body)
@@ -158,13 +176,14 @@ export function createShop(defectList: Iterable<Defect> = []): http.Server {
   }
 
   async function create(user: string, table: string, req: IncomingMessage): Promise<Reply> {
-    const body = parseJson(await readBody(req))
+    const body = fieldsOf(table, parseJson(await readBody(req)))
+    const key = keyOf(req, body)
     const doc = table === 'orders' ? orderFrom(user, body) : refundFrom(user, body)
     const make = async (): Promise<Reply> => {
       await sleep(body.item === 'slow-pizza' ? SLOW_MS : DB_MS)
-      return { status: 201, body: insert(table, doc) }
+      return { status: 201, body: wrap(table, insert(table, doc)) }
     }
-    if (req.headers['idempotency-key'] || has('no-keyless-dedupe')) return idempotent(req, user, 'create ' + table, body, make)
+    if (key || has('no-keyless-dedupe')) return idempotent(key, req, user, 'create ' + table, body, make)
     // No key came. The same body from the same user within 2 seconds is a retry, not a second order.
     const print = user + '|' + table + '|' + JSON.stringify(body)
     const twin = recent.get(print)
@@ -181,8 +200,8 @@ export function createShop(defectList: Iterable<Defect> = []): http.Server {
   }
 
   async function update(user: string, id: string, req: IncomingMessage): Promise<Reply> {
-    const body = parseJson(await readBody(req))
-    return idempotent(req, user, 'update orders', body, async () => ({ status: 200, body: applyUpdate(user, id, body) }))
+    const body = fieldsOf('orders', parseJson(await readBody(req)))
+    return idempotent(keyOf(req, body), req, user, 'update orders', body, async () => ({ status: 200, body: wrap('orders', applyUpdate(user, id, body)) }))
   }
 
   function applyUpdate(user: string, id: string, body: Record<string, unknown>): Doc {
@@ -202,12 +221,27 @@ export function createShop(defectList: Iterable<Defect> = []): http.Server {
 
   function list(user: string, table: string, query: URLSearchParams): Reply {
     let limit = PAGE_DEFAULT
-    const rawLimit = query.get('limit')
+    const rawLimit = query.get(wrapped ? 'per_page' : 'limit')
     if (rawLimit !== null) {
       limit = Number(rawLimit)
       if (has('limit-crash')) new Array(limit)
       else if (!Number.isInteger(limit) || limit < 1) throw new HttpError(400, 'limit must be a whole number above 0')
       if (!has('no-limit-cap')) limit = Math.min(limit, PAGE_MAX)
+    }
+
+    if (wrapped) {
+      let page = 1
+      const rawPage = query.get('page')
+      if (rawPage !== null) {
+        page = Number(rawPage)
+        if (!Number.isInteger(page) || page < 1) throw new HttpError(400, 'page must be a whole number above 0')
+      }
+      let rows = [...tables[table].values()]
+      if (!(has('no-owner-check-list') && table === 'orders')) rows = rows.filter(r => r.doc.userId === user)
+      // Oldest first, so a new record lands on the last page. The defect shows the newest first, and every page shifts.
+      rows.sort((a, b) => has('offset-pagination') ? b.seq - a.seq : a.seq - b.seq)
+      const start = (page - 1) * limit
+      return { status: 200, body: { [table]: rows.slice(start, start + limit).map(r => r.doc), total: rows.length } }
     }
 
     let cursor: { after?: number; off?: number; u?: string } = {}
@@ -295,7 +329,7 @@ export function createShop(defectList: Iterable<Defect> = []): http.Server {
       if (method === 'GET') return list(user, table, url.searchParams)
       if (method === 'POST' && table !== 'payments') return create(user, table, req)
     } else {
-      if (method === 'GET') return { status: 200, body: owned(user, table, id, has('no-owner-check-read')).doc }
+      if (method === 'GET') return { status: 200, body: wrap(table, owned(user, table, id, has('no-owner-check-read')).doc) }
       if (method === 'PATCH' && table === 'orders') return update(user, id, req)
       if (method === 'DELETE' && table === 'orders') {
         owned(user, table, id, has('no-owner-check-delete'))
@@ -327,8 +361,8 @@ export function createShop(defectList: Iterable<Defect> = []): http.Server {
 
 export interface RunningShop { url: string; close(): Promise<void> }
 
-export function startShop(defects: Iterable<Defect> = [], port = 0): Promise<RunningShop> {
-  const server = createShop(defects)
+export function startShop(defects: Iterable<Defect> = [], port = 0, dialect: Dialect = 'flat'): Promise<RunningShop> {
+  const server = createShop(defects, dialect)
   return new Promise((resolve, reject) => {
     server.once('error', reject)
     server.listen(port, '127.0.0.1', () => {

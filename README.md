@@ -29,6 +29,8 @@ badday is a command-line tool. You point it at a running HTTP backend. It sends 
 
 `npx badday list` prints every check with the promise it tests.
 
+What runs depends on what your backend has. The access and input packs run against almost any backend: they need a create route and two test users. The replay pack needs an idempotency key that your backend reads, in a header or a body field. The webhook pack needs a signed webhook route and a list that shows what an event did. A pack your backend has nothing for reports "not tested", with the reason.
+
 Each result is one of four verdicts: kept, broken, warning or not tested. A check that could not run is never counted as kept.
 
 ## Test your own app
@@ -88,6 +90,54 @@ Write `badday.config.json`:
 
 One resource description drives 24 checks, and one webhook drives 7 more. You write no test code. The file can also be `badday.config.mjs` or, on Node 22.18 and later, `badday.config.ts`.
 
+### Your backend does not look like that example
+
+Few do. These fields describe the shapes real backends have:
+
+| Your backend | Set |
+|---|---|
+| Wraps the record in requests and responses, as `{ "article": {...} }` | `envelope: "article"` |
+| Wraps only responses, under `data` or the resource name | Nothing. badday finds the record |
+| Finds records by a slug or a name, not an id | `idField: "slug"` |
+| Answers a create with a message and no record | `markerField` on a text field. badday finds its record in the list. If the client picks the lookup name, set `idField` and `markerField` to the same field |
+| Pages by page number or by offset | `list.pageParam` or `list.offsetParam` |
+| Takes the idempotency key in the body | `idempotencyField: "transaction_id"` |
+| Has a feed or a detail page that everyone may read | `public: ["list", "get"]`, or `shared` if it needs a login |
+| Answers a webhook first and handles it in a queue | `effect.settleMs` |
+
+A test user usually needs a login, and tokens expire. A `badday.config.mjs` can log in by itself on each run:
+
+```js
+const baseUrl = 'http://localhost:3000/api'
+
+async function actor(email, password) {
+  const res = await fetch(baseUrl + '/users/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ user: { email, password } }),
+  })
+  const { user } = await res.json()
+  return { headers: { Authorization: 'Token ' + user.token } }
+}
+
+export default {
+  baseUrl,
+  actors: { alice: await actor('alice@example.test', 'pw-alice'), bob: await actor('bob@example.test', 'pw-bob') },
+  resources: [{
+    name: 'articles',
+    envelope: 'article',
+    idField: 'slug',
+    markerField: 'title',
+    create: { path: '/articles', body: { article: { title: 'test', description: 'test', body: 'test' } } },
+    get: '/articles/:id',
+    list: { path: '/articles', limitParam: 'limit', offsetParam: 'offset' },
+    update: { method: 'PUT', path: '/articles/:id', body: { article: { body: 'changed' } } },
+    remove: '/articles/:id',
+    public: ['list', 'get'],
+  }],
+}
+```
+
 ```
 npx badday run                              # every check
 npx badday run --only replay,cross-user-read
@@ -107,7 +157,8 @@ badday creates records and sends hostile input. It is built to be run against yo
 
 - It refuses any host that is not `localhost` or a private address. `--i-own-this-server <hostname>` lifts that, and you have to name the host.
 - Before it starts, it prints the most records it can create.
-- If a resource has a `remove` route, badday deletes what it created. If not, the report says how many records it left behind.
+- If a resource has a `remove` route, badday deletes what it created. If not, the report says how many records it left behind. It also counts the create requests that succeeded without naming a record, because badday cannot delete what those made.
+- After each check, badday reads your list once. If your app has stopped answering, badday waits for it, and reports the stall against the check that caused it.
 - It never runs a destructive request against a record it did not create.
 
 Running badday against a server you do not own can be illegal. Do not do it.
@@ -118,9 +169,25 @@ The HTML report has a tab for HIPAA, GDPR, PCI DSS, SOC 2 and the OWASP API Top 
 
 Read those tabs for what they are. Most of each standard is about the organisation: contracts, training, backups, encryption of stored data. A tool that sends HTTP requests sees none of that, and every tab lists those areas under "Needs a person". What badday produces is evidence for the technical controls that show at the HTTP boundary. The mapping is a draft, written by developers. It is not a compliance assessment, and nobody has yet checked the citations against the source texts.
 
+## Tried on code we did not write
+
+[VAmPI](https://github.com/erev0s/VAmPI) is an API with known defects. Its compose file runs one secure and one vulnerable instance of the same code. `targets/vampi` holds the config and both results.
+
+| Check | Secure instance | Vulnerable instance |
+|---|---|---|
+| `cross-user-read` | kept. Bob gets 404 for Alice's book | broken. Bob gets 200 and reads Alice's secret |
+| `no-credentials`, `garbage-token` | kept | kept |
+| `body-too-large` | broken. A 10 MB body is accepted | broken |
+| `keyless-duplicate`, `broken-json`, `error-leak` | kept | kept |
+
+The other 24 checks report "not tested" there. VAmPI has no idempotency key, no webhook, no update or delete for books and no paging, and its other planted defects, such as SQL injection, are outside what badday tests. That is one catch, and the one the two instances differ in.
+
 ## Limits of version 0.1
 
-- The wizard takes a pasted token or cookie. It cannot log in with an email and a password yet.
+- The wizard takes a pasted token or cookie. It cannot log in with an email and a password yet. A `badday.config.mjs` can.
+- The webhook pack sends an event that names one of your own records. A handler that looks up an object at Stripe, or acts only on an id that Stripe issued earlier, gives it nothing to count. Those webhooks report a warning, not a result.
+- A backend that limits request rates answers 429 to badday's bursts. badday does not tell that apart from a refusal yet. Raise the limit for the test run.
+- The path of a route takes one placeholder, `:id`. For a nested route such as `/events/7/tickets/:id`, create the parent in a `.mjs` config and write its id into the path.
 - `init --from` reads OpenAPI in JSON, not YAML.
 - Two replay checks need a slow variant of your create route in the config (`create.slow`), and report "not tested" without it.
 - Webhook signing supports the Stripe format and a plain HMAC-SHA256 header.
