@@ -15,3 +15,10 @@ dist/
 
 # Candidate findings in third-party projects. Private until disclosed.
 targets/candidate-findings.md
+# What a recording writes. The learned config holds the tokens of the test users.
+targets/*/learned.config.json
+targets/*/record.log
+targets/*/run.err
+targets/*/learned-run*.json
+!targets/vampi/learned-run*.json
+!targets/juice-shop/learned-run.json

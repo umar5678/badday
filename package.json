@@ -9,7 +9,7 @@
   },
   "scripts": {
     "status": "node scripts/status.mjs",
-    "test": "node scripts/test-client.mjs && node scripts/test.mjs",
+    "test": "node scripts/test-client.mjs && node scripts/test-learn.mjs && node scripts/test.mjs",
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
     "report:sample": "node scripts/sample-report.mjs",

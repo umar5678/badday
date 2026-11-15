@@ -1,0 +1,2916 @@
+{
+  "tool": {
+    "name": "badday",
+    "version": "0.1.0"
+  },
+  "target": "http://localhost:3200",
+  "startedAt": "2026-11-15T08:42:12.404Z",
+  "durationMs": 1551,
+  "records": {
+    "created": 22,
+    "deleted": 21,
+    "left": 1,
+    "unidentified": 0
+  },
+  "mappingLabel": "Draft mapping, written by developers. Not a compliance assessment.",
+  "packs": [
+    {
+      "id": "replay",
+      "title": "Replay",
+      "about": "The same request, sent again"
+    },
+    {
+      "id": "webhooks",
+      "title": "Webhooks",
+      "about": "Events from a payment provider"
+    },
+    {
+      "id": "input",
+      "title": "Pagination and input",
+      "about": "Bad cursors, limits and bodies"
+    },
+    {
+      "id": "access",
+      "title": "Access",
+      "about": "One user against another's data"
+    }
+  ],
+  "standards": [
+    {
+      "id": "hipaa",
+      "short": "HIPAA",
+      "title": "HIPAA Security Rule, 45 CFR",
+      "controls": [
+        {
+          "id": "164.312(a)(1)",
+          "title": "Access control"
+        },
+        {
+          "id": "164.312(c)(1)",
+          "title": "Integrity"
+        },
+        {
+          "id": "164.312(c)(2)",
+          "title": "Mechanism to authenticate data"
+        },
+        {
+          "id": "164.312(d)",
+          "title": "Person or entity authentication"
+        },
+        {
+          "id": "164.312(e)(1)",
+          "title": "Transmission security"
+        }
+      ]
+    },
+    {
+      "id": "gdpr",
+      "short": "GDPR",
+      "title": "GDPR",
+      "controls": [
+        {
+          "id": "Art. 5(1)(d)",
+          "title": "Accuracy"
+        },
+        {
+          "id": "Art. 5(1)(f)",
+          "title": "Integrity and confidentiality"
+        },
+        {
+          "id": "Art. 25",
+          "title": "Data protection by design and by default"
+        },
+        {
+          "id": "Art. 32",
+          "title": "Security of processing"
+        }
+      ]
+    },
+    {
+      "id": "pci",
+      "short": "PCI DSS",
+      "title": "PCI DSS 4.0",
+      "controls": [
+        {
+          "id": "6.2.4",
+          "title": "Software is protected from common attacks"
+        },
+        {
+          "id": "7.2",
+          "title": "Access to data is defined and assigned"
+        },
+        {
+          "id": "8.3",
+          "title": "Strong authentication for users"
+        }
+      ]
+    },
+    {
+      "id": "soc2",
+      "short": "SOC 2",
+      "title": "SOC 2 trust services criteria",
+      "controls": [
+        {
+          "id": "CC6.1",
+          "title": "Logical access security"
+        },
+        {
+          "id": "CC6.6",
+          "title": "Protection against threats from outside the system"
+        },
+        {
+          "id": "CC6.7",
+          "title": "Transmission and movement of information"
+        },
+        {
+          "id": "PI1",
+          "title": "Processing integrity"
+        },
+        {
+          "id": "A1",
+          "title": "Availability"
+        }
+      ]
+    },
+    {
+      "id": "owasp",
+      "short": "OWASP API",
+      "title": "OWASP API Security Top 10, 2023",
+      "controls": [
+        {
+          "id": "API1",
+          "title": "Broken object level authorization"
+        },
+        {
+          "id": "API2",
+          "title": "Broken authentication"
+        },
+        {
+          "id": "API3",
+          "title": "Broken object property level authorization"
+        },
+        {
+          "id": "API4",
+          "title": "Unrestricted resource consumption"
+        },
+        {
+          "id": "API8",
+          "title": "Security misconfiguration"
+        },
+        {
+          "id": "API10",
+          "title": "Unsafe consumption of APIs"
+        }
+      ]
+    }
+  ],
+  "needsPerson": [
+    "Encryption of stored data",
+    "Backups and restore",
+    "Key management",
+    "Log retention",
+    "Staff access to the database",
+    "Vendor contracts, such as a HIPAA business associate agreement",
+    "Breach notification",
+    "Data retention schedules"
+  ],
+  "checks": [
+    {
+      "id": "duplicate-submit",
+      "name": "duplicate-submit",
+      "pack": "replay",
+      "resource": "Addresss",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(c)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(d)"
+        },
+        {
+          "standard": "soc2",
+          "id": "PI1"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if a double-click charges a customer twice.",
+      "summary": "Your config names no idempotency key for Addresss. If your create route takes one, add idempotencyHeader, such as \"Idempotency-Key\", or idempotencyField for a key in the body, and this check runs."
+    },
+    {
+      "id": "retry-later",
+      "name": "retry-later",
+      "pack": "replay",
+      "resource": "Addresss",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(c)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(d)"
+        },
+        {
+          "standard": "soc2",
+          "id": "PI1"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if a late retry charges a customer again.",
+      "summary": "Your config names no idempotency key for Addresss. If your create route takes one, add idempotencyHeader, such as \"Idempotency-Key\", or idempotencyField for a key in the body, and this check runs."
+    },
+    {
+      "id": "key-reuse",
+      "name": "key-reuse",
+      "pack": "replay",
+      "resource": "Addresss",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(c)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(d)"
+        },
+        {
+          "standard": "soc2",
+          "id": "PI1"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if a used key can carry a different order.",
+      "summary": "Your config names no idempotency key for Addresss. If your create route takes one, add idempotencyHeader, such as \"Idempotency-Key\", or idempotencyField for a key in the body, and this check runs."
+    },
+    {
+      "id": "key-cross-user",
+      "name": "key-cross-user",
+      "pack": "replay",
+      "resource": "Addresss",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(a)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(f)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 32"
+        },
+        {
+          "standard": "pci",
+          "id": "7.2"
+        },
+        {
+          "standard": "soc2",
+          "id": "CC6.1"
+        },
+        {
+          "standard": "owasp",
+          "id": "API1"
+        },
+        {
+          "standard": "hipaa",
+          "id": "164.312(c)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(d)"
+        },
+        {
+          "standard": "soc2",
+          "id": "PI1"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if one user's key returns another user's response.",
+      "summary": "Your config names no idempotency key for Addresss. If your create route takes one, add idempotencyHeader, such as \"Idempotency-Key\", or idempotencyField for a key in the body, and this check runs."
+    },
+    {
+      "id": "key-cross-route",
+      "name": "key-cross-route",
+      "pack": "replay",
+      "resource": "Addresss",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(c)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(d)"
+        },
+        {
+          "standard": "soc2",
+          "id": "PI1"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if a key from one route leaks into another.",
+      "summary": "Your config names no idempotency key for Addresss. If your create route takes one, add idempotencyHeader, such as \"Idempotency-Key\", or idempotencyField for a key in the body, and this check runs."
+    },
+    {
+      "id": "keyless-duplicate",
+      "name": "keyless-duplicate",
+      "pack": "replay",
+      "resource": "Addresss",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(c)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(d)"
+        },
+        {
+          "standard": "soc2",
+          "id": "PI1"
+        }
+      ],
+      "verdict": "warning",
+      "title": "Two identical Addresss with no key both went through.",
+      "summary": "We sent 2 identical Addresss 50 ms apart with no idempotency key. Your app created 2. That is right if a user can make the same thing twice on purpose, and wrong if the second request was a retry. Set duplicates to \"allowed\" or \"forbidden\" for Addresss in the config, and this becomes a pass or a fail.",
+      "evidence": {
+        "facts": [
+          {
+            "label": "Addresss created by 2 identical requests with no key",
+            "expected": "the config does not say",
+            "actual": "2"
+          }
+        ],
+        "exchanges": [
+          {
+            "at": 9,
+            "actor": "alice",
+            "request": {
+              "method": "POST",
+              "path": "/api/Addresss",
+              "headers": {
+                "Authorization": "Bearer [redacted]",
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "country": "NL",
+                "fullName": "bd-0910b5-5-1",
+                "mobileNum": 1234567,
+                "zipCode": "1011",
+                "streetAddress": "Dam 1",
+                "city": "Amsterdam",
+                "state": "NH"
+              }
+            },
+            "note": "created 20",
+            "response": {
+              "status": 201,
+              "ms": 49,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "location": "/api/Addresss/20",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"106-AQt+aJ4ks8S84WQB7vCzTYwoxqM\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "success",
+                "data": {
+                  "id": 20,
+                  "country": "NL",
+                  "fullName": "bd-0910b5-5-1",
+                  "mobileNum": 1234567,
+                  "zipCode": "1011",
+                  "streetAddress": "Dam 1",
+                  "city": "Amsterdam",
+                  "state": "NH",
+                  "UserId": 27,
+                  "updatedAt": "2026-11-15T08:42:12.435Z",
+                  "createdAt": "2026-11-15T08:42:12.435Z"
+                }
+              }
+            }
+          },
+          {
+            "at": 60,
+            "actor": "alice",
+            "request": {
+              "method": "POST",
+              "path": "/api/Addresss",
+              "headers": {
+                "Authorization": "Bearer [redacted]",
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "country": "NL",
+                "fullName": "bd-0910b5-5-1",
+                "mobileNum": 1234567,
+                "zipCode": "1011",
+                "streetAddress": "Dam 1",
+                "city": "Amsterdam",
+                "state": "NH"
+              }
+            },
+            "note": "created 21",
+            "response": {
+              "status": 201,
+              "ms": 32,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "location": "/api/Addresss/21",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"106-Exb58mINtJ/U/YMNr2eycqUem9M\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "success",
+                "data": {
+                  "id": 21,
+                  "country": "NL",
+                  "fullName": "bd-0910b5-5-1",
+                  "mobileNum": 1234567,
+                  "zipCode": "1011",
+                  "streetAddress": "Dam 1",
+                  "city": "Amsterdam",
+                  "state": "NH",
+                  "UserId": 27,
+                  "updatedAt": "2026-11-15T08:42:12.475Z",
+                  "createdAt": "2026-11-15T08:42:12.475Z"
+                }
+              }
+            }
+          },
+          {
+            "at": 94,
+            "actor": "alice",
+            "request": {
+              "method": "GET",
+              "path": "/api/Addresss",
+              "headers": {
+                "Authorization": "Bearer [redacted]"
+              }
+            },
+            "note": "the count after",
+            "response": {
+              "status": 200,
+              "ms": 4,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"3d0-FJU3K+ACDZ+UWsCFDFSz7K3+vck\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "success",
+                "data": [
+                  {
+                    "UserId": 27,
+                    "id": 8,
+                    "fullName": "Office of bdalice",
+                    "mobileNum": 1234567,
+                    "zipCode": "1011",
+                    "streetAddress": "Dam 1",
+                    "city": "Amsterdam",
+                    "state": "NH",
+                    "country": "NL",
+                    "createdAt": "2026-11-15T07:19:50.715Z",
+                    "updatedAt": "2026-11-15T07:19:50.801Z"
+                  },
+                  {
+                    "UserId": 27,
+                    "id": 14,
+                    "fullName": "Office of bdalice",
+                    "mobileNum": 1234567,
+                    "zipCode": "1011",
+                    "streetAddress": "Dam 1",
+                    "city": "Amsterdam",
+                    "state": "NH",
+                    "country": "NL",
+                    "createdAt": "2026-11-15T08:42:11.536Z",
+                    "updatedAt": "2026-11-15T08:42:11.645Z"
+                  },
+                  {
+                    "UserId": 27,
+                    "id": 20,
+                    "fullName": "bd-0910b5-5-1",
+                    "mobileNum": 1234567,
+                    "zipCode": "1011",
+                    "streetAddress": "Dam 1",
+                    "city": "Amsterdam",
+                    "state": "NH",
+                    "country": "NL",
+                    "createdAt": "2026-11-15T08:42:12.435Z",
+                    "updatedAt": "2026-11-15T08:42:12.435Z"
+                  },
+                  {
+                    "UserId": 27,
+                    "id": 21,
+                    "fullName": "bd-0910b5-5-1",
+                    "mobileNum": 1234567,
+                    "zipCode": "1011",
+                    "streetAddress": "Dam 1",
+                    "city": "Amsterdam",
+                    "state": "NH",
+                    "country": "NL",
+                    "createdAt": "2026-11-15T08:42:12.475Z",
+                    "updatedAt": "2026-11-15T08:42:12.475Z"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "abandoned-retry",
+      "name": "abandoned-retry",
+      "pack": "replay",
+      "resource": "Addresss",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(c)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(d)"
+        },
+        {
+          "standard": "soc2",
+          "id": "PI1"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if a dropped connection and a retry charge a customer twice.",
+      "summary": "Your config names no idempotency key for Addresss. If your create route takes one, add idempotencyHeader, such as \"Idempotency-Key\", or idempotencyField for a key in the body, and this check runs."
+    },
+    {
+      "id": "retry-in-flight",
+      "name": "retry-in-flight",
+      "pack": "replay",
+      "resource": "Addresss",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(c)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(d)"
+        },
+        {
+          "standard": "soc2",
+          "id": "PI1"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if a retry during a running request charges a customer twice.",
+      "summary": "Your config names no idempotency key for Addresss. If your create route takes one, add idempotencyHeader, such as \"Idempotency-Key\", or idempotencyField for a key in the body, and this check runs."
+    },
+    {
+      "id": "webhook-redelivery",
+      "name": "webhook-redelivery",
+      "pack": "webhooks",
+      "resource": "Addresss",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(c)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(d)"
+        },
+        {
+          "standard": "soc2",
+          "id": "PI1"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if a redelivered event is applied again.",
+      "summary": "Your config describes no webhook. Add one under webhooks and this check runs."
+    },
+    {
+      "id": "webhook-burst",
+      "name": "webhook-burst",
+      "pack": "webhooks",
+      "resource": "Addresss",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(c)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(d)"
+        },
+        {
+          "standard": "soc2",
+          "id": "PI1"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if copies of one event that arrive together are all applied.",
+      "summary": "Your config describes no webhook. Add one under webhooks and this check runs."
+    },
+    {
+      "id": "webhook-bad-signature",
+      "name": "webhook-bad-signature",
+      "pack": "webhooks",
+      "resource": "Addresss",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(c)(2)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 32"
+        },
+        {
+          "standard": "soc2",
+          "id": "CC6.6"
+        },
+        {
+          "standard": "owasp",
+          "id": "API10"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if an event with a wrong signature is accepted.",
+      "summary": "Your config describes no webhook. Add one under webhooks and this check runs."
+    },
+    {
+      "id": "webhook-no-signature",
+      "name": "webhook-no-signature",
+      "pack": "webhooks",
+      "resource": "Addresss",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(c)(2)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 32"
+        },
+        {
+          "standard": "soc2",
+          "id": "CC6.6"
+        },
+        {
+          "standard": "owasp",
+          "id": "API10"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if an event with no signature is accepted.",
+      "summary": "Your config describes no webhook. Add one under webhooks and this check runs."
+    },
+    {
+      "id": "webhook-stale-timestamp",
+      "name": "webhook-stale-timestamp",
+      "pack": "webhooks",
+      "resource": "Addresss",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(c)(2)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 32"
+        },
+        {
+          "standard": "soc2",
+          "id": "CC6.6"
+        },
+        {
+          "standard": "owasp",
+          "id": "API10"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if an old event can be replayed an hour later.",
+      "summary": "Your config describes no webhook. Add one under webhooks and this check runs."
+    },
+    {
+      "id": "webhook-tampered-body",
+      "name": "webhook-tampered-body",
+      "pack": "webhooks",
+      "resource": "Addresss",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(c)(2)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 32"
+        },
+        {
+          "standard": "soc2",
+          "id": "CC6.6"
+        },
+        {
+          "standard": "owasp",
+          "id": "API10"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if an event that was changed after signing is accepted.",
+      "summary": "Your config describes no webhook. Add one under webhooks and this check runs."
+    },
+    {
+      "id": "webhook-unknown-type",
+      "name": "webhook-unknown-type",
+      "pack": "webhooks",
+      "resource": "Addresss",
+      "controls": [],
+      "verdict": "not-configured",
+      "title": "We could not test if an event of an unknown type breaks the webhook.",
+      "summary": "Your config describes no webhook. Add one under webhooks and this check runs."
+    },
+    {
+      "id": "cursor-garbage",
+      "name": "cursor-garbage",
+      "pack": "input",
+      "resource": "Addresss",
+      "controls": [],
+      "verdict": "not-configured",
+      "title": "We could not test if a made-up cursor crashes the list.",
+      "summary": "The first page of your list came with no cursor for a second page, so badday has no real cursor to work with. Name list.limitParam in the config, so badday can ask for a small page.",
+      "evidence": {
+        "facts": [],
+        "exchanges": [
+          {
+            "at": 141,
+            "actor": "alice",
+            "request": {
+              "method": "GET",
+              "path": "/api/Addresss",
+              "headers": {
+                "Authorization": "Bearer [redacted]"
+              }
+            },
+            "note": "alice reads the first page, to get a real cursor",
+            "response": {
+              "status": 200,
+              "ms": 3,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"4be-M40/Qq9aizr3o/4e70HScXtAIxw\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "success",
+                "data": [
+                  {
+                    "UserId": 27,
+                    "id": 8,
+                    "fullName": "Office of bdalice",
+                    "mobileNum": 1234567,
+                    "zipCode": "1011",
+                    "streetAddress": "Dam 1",
+                    "city": "Amsterdam",
+                    "state": "NH",
+                    "country": "NL",
+                    "createdAt": "2026-11-15T07:19:50.715Z",
+                    "updatedAt": "2026-11-15T07:19:50.801Z"
+                  },
+                  {
+                    "UserId": 27,
+                    "id": 14,
+                    "fullName": "Office of bdalice",
+                    "mobileNum": 1234567,
+                    "zipCode": "1011",
+                    "streetAddress": "Dam 1",
+                    "city": "Amsterdam",
+                    "state": "NH",
+                    "country": "NL",
+                    "createdAt": "2026-11-15T08:42:11.536Z",
+                    "updatedAt": "2026-11-15T08:42:11.645Z"
+                  },
+                  {
+                    "UserId": 27,
+                    "id": 22,
+                    "fullName": "bd-0910b5-15-2",
+                    "mobileNum": 1234567,
+                    "zipCode": "1011",
+                    "streetAddress": "Dam 1",
+                    "city": "Amsterdam",
+                    "state": "NH",
+                    "country": "NL",
+                    "createdAt": "2026-11-15T08:42:12.575Z",
+                    "updatedAt": "2026-11-15T08:42:12.575Z"
+                  },
+                  {
+                    "UserId": 27,
+                    "id": 23,
+                    "fullName": "bd-0910b5-15-3",
+                    "mobileNum": 1234567,
+                    "zipCode": "1011",
+                    "streetAddress": "Dam 1",
+                    "city": "Amsterdam",
+                    "state": "NH",
+                    "country": "NL",
+                    "createdAt": "2026-11-15T08:42:12.575Z",
+                    "updatedAt": "2026-11-15T08:42:12.575Z"
+                  },
+                  {
+                    "UserId": 27,
+                    "id": 24,
+                    "fullName": "bd-0910b5-15-4",
+                    "mobileNum": 1234567,
+                    "zipCode": "1011",
+                    "streetAddress": "Dam 1",
+                    "city": "Amsterdam",
+                    "state": "NH",
+                    "country": "NL",
+                    "createdAt": "2026-11-15T08:42:12.592Z",
+                    "updatedAt": "2026-11-15T08:42:12.592Z"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "cursor-truncated",
+      "name": "cursor-truncated",
+      "pack": "input",
+      "resource": "Addresss",
+      "controls": [],
+      "verdict": "not-configured",
+      "title": "We could not test if a damaged cursor crashes the list.",
+      "summary": "The first page of your list came with no cursor for a second page, so badday has no real cursor to work with. Name list.limitParam in the config, so badday can ask for a small page.",
+      "evidence": {
+        "facts": [],
+        "exchanges": [
+          {
+            "at": 113,
+            "actor": "alice",
+            "request": {
+              "method": "GET",
+              "path": "/api/Addresss",
+              "headers": {
+                "Authorization": "Bearer [redacted]"
+              }
+            },
+            "note": "alice reads the first page, to get a real cursor",
+            "response": {
+              "status": 200,
+              "ms": 4,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"4be-dLHiWSGri/mvQiPSxh0ALL+FWjw\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "success",
+                "data": [
+                  {
+                    "UserId": 27,
+                    "id": 8,
+                    "fullName": "Office of bdalice",
+                    "mobileNum": 1234567,
+                    "zipCode": "1011",
+                    "streetAddress": "Dam 1",
+                    "city": "Amsterdam",
+                    "state": "NH",
+                    "country": "NL",
+                    "createdAt": "2026-11-15T07:19:50.715Z",
+                    "updatedAt": "2026-11-15T07:19:50.801Z"
+                  },
+                  {
+                    "UserId": 27,
+                    "id": 14,
+                    "fullName": "Office of bdalice",
+                    "mobileNum": 1234567,
+                    "zipCode": "1011",
+                    "streetAddress": "Dam 1",
+                    "city": "Amsterdam",
+                    "state": "NH",
+                    "country": "NL",
+                    "createdAt": "2026-11-15T08:42:11.536Z",
+                    "updatedAt": "2026-11-15T08:42:11.645Z"
+                  },
+                  {
+                    "UserId": 27,
+                    "id": 25,
+                    "fullName": "bd-0910b5-16-5",
+                    "mobileNum": 1234567,
+                    "zipCode": "1011",
+                    "streetAddress": "Dam 1",
+                    "city": "Amsterdam",
+                    "state": "NH",
+                    "country": "NL",
+                    "createdAt": "2026-11-15T08:42:12.744Z",
+                    "updatedAt": "2026-11-15T08:42:12.744Z"
+                  },
+                  {
+                    "UserId": 27,
+                    "id": 26,
+                    "fullName": "bd-0910b5-16-6",
+                    "mobileNum": 1234567,
+                    "zipCode": "1011",
+                    "streetAddress": "Dam 1",
+                    "city": "Amsterdam",
+                    "state": "NH",
+                    "country": "NL",
+                    "createdAt": "2026-11-15T08:42:12.763Z",
+                    "updatedAt": "2026-11-15T08:42:12.763Z"
+                  },
+                  {
+                    "UserId": 27,
+                    "id": 27,
+                    "fullName": "bd-0910b5-16-7",
+                    "mobileNum": 1234567,
+                    "zipCode": "1011",
+                    "streetAddress": "Dam 1",
+                    "city": "Amsterdam",
+                    "state": "NH",
+                    "country": "NL",
+                    "createdAt": "2026-11-15T08:42:12.764Z",
+                    "updatedAt": "2026-11-15T08:42:12.764Z"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "cursor-cross-user",
+      "name": "cursor-cross-user",
+      "pack": "input",
+      "resource": "Addresss",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(a)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(f)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 32"
+        },
+        {
+          "standard": "pci",
+          "id": "7.2"
+        },
+        {
+          "standard": "soc2",
+          "id": "CC6.1"
+        },
+        {
+          "standard": "owasp",
+          "id": "API1"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if one user's cursor shows their records to another user.",
+      "summary": "The first page of your list came with no cursor for a second page, so badday has no real cursor to work with. Name list.limitParam in the config, so badday can ask for a small page.",
+      "evidence": {
+        "facts": [],
+        "exchanges": [
+          {
+            "at": 93,
+            "actor": "alice",
+            "request": {
+              "method": "GET",
+              "path": "/api/Addresss",
+              "headers": {
+                "Authorization": "Bearer [redacted]"
+              }
+            },
+            "note": "alice reads the first page, to get a real cursor",
+            "response": {
+              "status": 200,
+              "ms": 3,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"4bf-ueAnb92EFN6lP5gMfhX9YBaQRRU\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "success",
+                "data": [
+                  {
+                    "UserId": 27,
+                    "id": 8,
+                    "fullName": "Office of bdalice",
+                    "mobileNum": 1234567,
+                    "zipCode": "1011",
+                    "streetAddress": "Dam 1",
+                    "city": "Amsterdam",
+                    "state": "NH",
+                    "country": "NL",
+                    "createdAt": "2026-11-15T07:19:50.715Z",
+                    "updatedAt": "2026-11-15T07:19:50.801Z"
+                  },
+                  {
+                    "UserId": 27,
+                    "id": 14,
+                    "fullName": "Office of bdalice",
+                    "mobileNum": 1234567,
+                    "zipCode": "1011",
+                    "streetAddress": "Dam 1",
+                    "city": "Amsterdam",
+                    "state": "NH",
+                    "country": "NL",
+                    "createdAt": "2026-11-15T08:42:11.536Z",
+                    "updatedAt": "2026-11-15T08:42:11.645Z"
+                  },
+                  {
+                    "UserId": 27,
+                    "id": 28,
+                    "fullName": "bd-0910b5-17-8",
+                    "mobileNum": 1234567,
+                    "zipCode": "1011",
+                    "streetAddress": "Dam 1",
+                    "city": "Amsterdam",
+                    "state": "NH",
+                    "country": "NL",
+                    "createdAt": "2026-11-15T08:42:12.906Z",
+                    "updatedAt": "2026-11-15T08:42:12.906Z"
+                  },
+                  {
+                    "UserId": 27,
+                    "id": 29,
+                    "fullName": "bd-0910b5-17-9",
+                    "mobileNum": 1234567,
+                    "zipCode": "1011",
+                    "streetAddress": "Dam 1",
+                    "city": "Amsterdam",
+                    "state": "NH",
+                    "country": "NL",
+                    "createdAt": "2026-11-15T08:42:12.921Z",
+                    "updatedAt": "2026-11-15T08:42:12.921Z"
+                  },
+                  {
+                    "UserId": 27,
+                    "id": 30,
+                    "fullName": "bd-0910b5-17-10",
+                    "mobileNum": 1234567,
+                    "zipCode": "1011",
+                    "streetAddress": "Dam 1",
+                    "city": "Amsterdam",
+                    "state": "NH",
+                    "country": "NL",
+                    "createdAt": "2026-11-15T08:42:12.921Z",
+                    "updatedAt": "2026-11-15T08:42:12.921Z"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "limit-huge",
+      "name": "limit-huge",
+      "pack": "input",
+      "resource": "Addresss",
+      "controls": [
+        {
+          "standard": "soc2",
+          "id": "A1"
+        },
+        {
+          "standard": "owasp",
+          "id": "API4"
+        }
+      ],
+      "verdict": "not-configured",
+      "title": "We could not test if one request can pull a whole table.",
+      "summary": "Your config names no limit parameter for the Addresss list. Add list.limitParam, such as \"limit\", and this check runs."
+    },
+    {
+      "id": "limit-invalid",
+      "name": "limit-invalid",
+      "pack": "input",
+      "resource": "Addresss",
+      "controls": [],
+      "verdict": "not-configured",
+      "title": "We could not test if a bad page size crashes the list.",
+      "summary": "Your config names no limit parameter for the Addresss list. Add list.limitParam, such as \"limit\", and this check runs."
+    },
+    {
+      "id": "list-walk-under-writes",
+      "name": "list-walk-under-writes",
+      "pack": "input",
+      "resource": "Addresss",
+      "controls": [],
+      "verdict": "not-configured",
+      "title": "We could not test if paging goes wrong while new records arrive.",
+      "summary": "Your config names no limit parameter for the Addresss list, so badday cannot ask for small pages. Add list.limitParam and this check runs."
+    },
+    {
+      "id": "body-too-large",
+      "name": "body-too-large",
+      "pack": "input",
+      "resource": "Addresss",
+      "controls": [
+        {
+          "standard": "soc2",
+          "id": "A1"
+        },
+        {
+          "standard": "owasp",
+          "id": "API4"
+        }
+      ],
+      "verdict": "pass",
+      "title": "A 10 MB body is refused, and the server stays up.",
+      "summary": "We sent a create request with a 10 MB body. Your app answered 413, and a normal request right after it worked.",
+      "evidence": {
+        "facts": [
+          {
+            "label": "The answer to a 10 MB body",
+            "expected": "413",
+            "actual": "413"
+          },
+          {
+            "label": "A normal request afterwards",
+            "expected": "works",
+            "actual": "works"
+          }
+        ],
+        "exchanges": [
+          {
+            "at": 46,
+            "actor": "alice",
+            "request": {
+              "method": "POST",
+              "path": "/api/Addresss",
+              "headers": {
+                "Authorization": "Bearer [redacted]",
+                "Content-Type": "application/json"
+              },
+              "body": "{\"country\":\"NL\",\"fullName\":\"bd-0910b5-21-11\",\"mobileNum\":1234567,\"zipCode\":\"1011\",\"streetAddress\":\"Dam 1\",\"city\":\"Amsterdam\",\"state\":\"NH\",\"padding\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n[10485911 bytes in total]"
+            },
+            "note": "a create request with 10 MB of padding",
+            "response": {
+              "status": 413,
+              "ms": 15,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "content-type": "text/html; charset=utf-8",
+                "vary": "Accept-Encoding"
+              },
+              "body": "<html>\n  <head>\n    <meta charset='utf-8'> \n    <title>PayloadTooLargeError: request entity too large</title>\n    <style>* {\n  margin: 0;\n  padding: 0;\n  outline: 0;\n}\n\nbody {\n  padding: 80px 100px;\n  font: 13px \"Helvetica Neue\", \"Lucida Grande\", \"Arial\";\n  background: #ECE9E9 -webkit-gradient(linear, 0% 0%, 0% 100%, from(#fff), to(#ECE9E9));\n  background: #ECE9E9 -moz-linear-gradient(top, #fff, #ECE9E9);\n  background-repeat: no-repeat;\n  color: #555;\n  -webkit-font-smoothing: antialiased;\n}\nh1, h2 {\n  font-size: 22px;\n  color: #343434;\n}\nh1 em, h2 em {\n  padding: 0 5px;\n  font-weight: normal;\n}\nh1 {\n  font-size: 60px;\n}\nh2 {\n  margin-top: 10px;\n}\nul li {\n  list-style: none;\n}\n#stacktrace {\n  margin-left: 60px;\n}\n</style>\n  </head>\n  <body>\n    <div id=\"wrapper\">\n      <h1>OWASP Juice Shop (Express ^4.22.1)</h1>\n      <h2><em>413</em> PayloadTooLargeError: request entity too large</h2>\n      <ul id=\"stacktrace\"><li> &nbsp; &nbsp;at readStream (/juice-shop/node_modules/raw-body/index.js:163:17)</li><li> &nbsp; &nbsp;at getRawBody (/juice-shop/node_modules/raw-body/index.js:116:12)</li><li> &nbsp; &nbsp;at read (/juice-shop/node_modules/body-parser/lib/read.js:80:3)</li><li> &nbsp; &nbsp;at textParser (/juice-shop/node_modules/body-parser/lib/types/text.js:90:5)</li><li> &nbsp; &nbsp;at Layer.handle [as handle_request] (/juice-shop/node_modules/express/lib/router/layer.js:95:5)</li><li> &nbsp; &nbsp;at trim_prefix (/juice-shop/node_modules/express/lib/router/index.js:328:13)</li><li> &nbsp; &nbsp;at /juice-shop/node_modules/express/lib/router/index.js:286:9</li><li> &nbsp; &nbsp;at router.process_params (/juice-shop/node_modules/express/lib/router/index.js:346:12)</li><li> &nbsp; &nbsp;at next (/juice-shop/node_modules/express/lib/router/index.js:280:10)</li><li> &nbsp; &nbsp;at urlencodedParser (/juice-shop/node_modules/body-parser/lib/types/urlencoded.js:104:7)</li><li> &nbsp; &nbsp;at Layer.handle [as handle_request] (/juice-shop/node_modules/express/lib/router/lay",
+              "bodyNote": "(body shortened, 3 kB)"
+            }
+          },
+          {
+            "at": 62,
+            "actor": "alice",
+            "request": {
+              "method": "POST",
+              "path": "/api/Addresss",
+              "headers": {
+                "Authorization": "Bearer [redacted]",
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "country": "NL",
+                "fullName": "bd-0910b5-21-12",
+                "mobileNum": 1234567,
+                "zipCode": "1011",
+                "streetAddress": "Dam 1",
+                "city": "Amsterdam",
+                "state": "NH"
+              }
+            },
+            "note": "a normal request, to see if the server is still up",
+            "response": {
+              "status": 201,
+              "ms": 61,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "location": "/api/Addresss/31",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"108-QnqY1W75Y0Ndnrvxx1pQUcYqQ2c\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "success",
+                "data": {
+                  "id": 31,
+                  "country": "NL",
+                  "fullName": "bd-0910b5-21-12",
+                  "mobileNum": 1234567,
+                  "zipCode": "1011",
+                  "streetAddress": "Dam 1",
+                  "city": "Amsterdam",
+                  "state": "NH",
+                  "UserId": 27,
+                  "updatedAt": "2026-11-15T08:42:13.123Z",
+                  "createdAt": "2026-11-15T08:42:13.123Z"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "broken-json",
+      "name": "broken-json",
+      "pack": "input",
+      "resource": "Addresss",
+      "controls": [],
+      "verdict": "fail",
+      "title": "A request with broken JSON crashes the route with a server error.",
+      "summary": "We sent a create request whose JSON breaks off in the middle. Your app answered 500.",
+      "fixPrompt": "My backend answers 500 when a request body is not valid JSON. A test sent POST /api/Addresss with a body that breaks off in the middle. It must answer 400.\n\nCatch the parse error of the body, in the body parser or in an error handler that runs for every route, and answer 400 with a short message. A 500 must mean a fault in the server, never a fault in the request.",
+      "evidence": {
+        "facts": [
+          {
+            "label": "The answer to broken JSON",
+            "expected": "400",
+            "actual": "500"
+          }
+        ],
+        "exchanges": [
+          {
+            "at": 0,
+            "actor": "alice",
+            "request": {
+              "method": "POST",
+              "path": "/api/Addresss",
+              "headers": {
+                "Authorization": "Bearer [redacted]",
+                "Content-Type": "application/json"
+              },
+              "body": "{\"country\":\"NL\",\"fullName\":\"Old flat of bdalice\",\"mobileNum\":1234567,\"zipCode\":\"1011\",\"streetAddress\":\"Dam 1\",\"city\":\"Amsterdam\",\"state\":\"NH\", \"cut\": "
+            },
+            "note": "a JSON body that breaks off in the middle",
+            "response": {
+              "status": 500,
+              "ms": 3,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "content-type": "text/html; charset=utf-8",
+                "vary": "Accept-Encoding"
+              },
+              "body": "<html>\n  <head>\n    <meta charset='utf-8'> \n    <title>SyntaxError: Unexpected end of JSON input</title>\n    <style>* {\n  margin: 0;\n  padding: 0;\n  outline: 0;\n}\n\nbody {\n  padding: 80px 100px;\n  font: 13px \"Helvetica Neue\", \"Lucida Grande\", \"Arial\";\n  background: #ECE9E9 -webkit-gradient(linear, 0% 0%, 0% 100%, from(#fff), to(#ECE9E9));\n  background: #ECE9E9 -moz-linear-gradient(top, #fff, #ECE9E9);\n  background-repeat: no-repeat;\n  color: #555;\n  -webkit-font-smoothing: antialiased;\n}\nh1, h2 {\n  font-size: 22px;\n  color: #343434;\n}\nh1 em, h2 em {\n  padding: 0 5px;\n  font-weight: normal;\n}\nh1 {\n  font-size: 60px;\n}\nh2 {\n  margin-top: 10px;\n}\nul li {\n  list-style: none;\n}\n#stacktrace {\n  margin-left: 60px;\n}\n</style>\n  </head>\n  <body>\n    <div id=\"wrapper\">\n      <h1>OWASP Juice Shop (Express ^4.22.1)</h1>\n      <h2><em>500</em> SyntaxError: Unexpected end of JSON input</h2>\n      <ul id=\"stacktrace\"><li> &nbsp; &nbsp;at JSON.parse (&lt;anonymous&gt;)</li><li> &nbsp; &nbsp;at jsonParser (/juice-shop/build/server.js:360:33)</li><li> &nbsp; &nbsp;at Layer.handle [as handle_request] (/juice-shop/node_modules/express/lib/router/layer.js:95:5)</li><li> &nbsp; &nbsp;at trim_prefix (/juice-shop/node_modules/express/lib/router/index.js:328:13)</li><li> &nbsp; &nbsp;at /juice-shop/node_modules/express/lib/router/index.js:286:9</li><li> &nbsp; &nbsp;at router.process_params (/juice-shop/node_modules/express/lib/router/index.js:346:12)</li><li> &nbsp; &nbsp;at next (/juice-shop/node_modules/express/lib/router/index.js:280:10)</li><li> &nbsp; &nbsp;at /juice-shop/node_modules/body-parser/lib/read.js:155:5</li><li> &nbsp; &nbsp;at AsyncResource.runInAsyncScope (node:async_hooks:227:14)</li><li> &nbsp; &nbsp;at invokeCallback (/juice-shop/node_modules/raw-body/index.js:238:16)</li><li> &nbsp; &nbsp;at done (/juice-shop/node_modules/raw-body/index.js:227:7)</li><li> &nbsp; &nbsp;at IncomingMessage.onEnd (/juice-shop/node_modules/raw-body/index.js:287:7)</li><li> &nbsp; &nbsp;at I",
+              "bodyNote": "(body shortened, 2 kB)"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "error-leak",
+      "name": "error-leak",
+      "pack": "input",
+      "resource": "Addresss",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(e)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(f)"
+        },
+        {
+          "standard": "pci",
+          "id": "6.2.4"
+        },
+        {
+          "standard": "soc2",
+          "id": "CC6.7"
+        },
+        {
+          "standard": "owasp",
+          "id": "API8"
+        }
+      ],
+      "verdict": "fail",
+      "title": "Your error responses show the inside of your server, such as stack traces and file paths, to anyone who sends a bad request.",
+      "summary": "We sent 5 bad requests and read the 3 error responses. They hold a stack trace and a file path.",
+      "fixPrompt": "My backend sends internal details to the client in its error responses. A test sent 5 bad requests, and the error responses held a stack trace and a file path.\n\nAdd one error handler that every route passes through. It logs the full error on the server and sends the client a short fixed message with a status code, and an error id to quote in a support request. Turn off the debug or development error page of the framework in production.",
+      "evidence": {
+        "facts": [
+          {
+            "label": "Error responses that show server internals, of 3",
+            "expected": "0",
+            "actual": "2"
+          }
+        ],
+        "exchanges": [
+          {
+            "at": 1,
+            "actor": "alice",
+            "request": {
+              "method": "POST",
+              "path": "/api/Addresss",
+              "headers": {
+                "Authorization": "Bearer [redacted]",
+                "Content-Type": "application/json"
+              },
+              "body": "{\"cut\": "
+            },
+            "note": "broken JSON. The 500 response holds a stack trace and a file path",
+            "response": {
+              "status": 500,
+              "ms": 2,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "content-type": "text/html; charset=utf-8",
+                "vary": "Accept-Encoding"
+              },
+              "body": "<html>\n  <head>\n    <meta charset='utf-8'> \n    <title>SyntaxError: Unexpected end of JSON input</title>\n    <style>* {\n  margin: 0;\n  padding: 0;\n  outline: 0;\n}\n\nbody {\n  padding: 80px 100px;\n  font: 13px \"Helvetica Neue\", \"Lucida Grande\", \"Arial\";\n  background: #ECE9E9 -webkit-gradient(linear, 0% 0%, 0% 100%, from(#fff), to(#ECE9E9));\n  background: #ECE9E9 -moz-linear-gradient(top, #fff, #ECE9E9);\n  background-repeat: no-repeat;\n  color: #555;\n  -webkit-font-smoothing: antialiased;\n}\nh1, h2 {\n  font-size: 22px;\n  color: #343434;\n}\nh1 em, h2 em {\n  padding: 0 5px;\n  font-weight: normal;\n}\nh1 {\n  font-size: 60px;\n}\nh2 {\n  margin-top: 10px;\n}\nul li {\n  list-style: none;\n}\n#stacktrace {\n  margin-left: 60px;\n}\n</style>\n  </head>\n  <body>\n    <div id=\"wrapper\">\n      <h1>OWASP Juice Shop (Express ^4.22.1)</h1>\n      <h2><em>500</em> SyntaxError: Unexpected end of JSON input</h2>\n      <ul id=\"stacktrace\"><li> &nbsp; &nbsp;at JSON.parse (&lt;anonymous&gt;)</li><li> &nbsp; &nbsp;at jsonParser (/juice-shop/build/server.js:360:33)</li><li> &nbsp; &nbsp;at Layer.handle [as handle_request] (/juice-shop/node_modules/express/lib/router/layer.js:95:5)</li><li> &nbsp; &nbsp;at trim_prefix (/juice-shop/node_modules/express/lib/router/index.js:328:13)</li><li> &nbsp; &nbsp;at /juice-shop/node_modules/express/lib/router/index.js:286:9</li><li> &nbsp; &nbsp;at router.process_params (/juice-shop/node_modules/express/lib/router/index.js:346:12)</li><li> &nbsp; &nbsp;at next (/juice-shop/node_modules/express/lib/router/index.js:280:10)</li><li> &nbsp; &nbsp;at /juice-shop/node_modules/body-parser/lib/read.js:155:5</li><li> &nbsp; &nbsp;at AsyncResource.runInAsyncScope (node:async_hooks:227:14)</li><li> &nbsp; &nbsp;at invokeCallback (/juice-shop/node_modules/raw-body/index.js:238:16)</li><li> &nbsp; &nbsp;at done (/juice-shop/node_modules/raw-body/index.js:227:7)</li><li> &nbsp; &nbsp;at IncomingMessage.onEnd (/juice-shop/node_modules/raw-body/index.js:287:7)</li><li> &nbsp; &nbsp;at I",
+              "bodyNote": "(body shortened, 2 kB)"
+            }
+          },
+          {
+            "at": 3,
+            "actor": "alice",
+            "request": {
+              "method": "POST",
+              "path": "/api/Addresss",
+              "headers": {
+                "Authorization": "Bearer [redacted]",
+                "Content-Type": "application/json"
+              },
+              "body": "[]"
+            },
+            "note": "an array where an object belongs",
+            "response": {
+              "status": 201,
+              "ms": 27,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "location": "/api/Addresss/32",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"ec-lK5Z3fnoY0CEP72No7dD7U2OTSg\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "success",
+                "data": {
+                  "id": 32,
+                  "UserId": 27,
+                  "updatedAt": "2026-11-15T08:42:13.209Z",
+                  "createdAt": "2026-11-15T08:42:13.209Z",
+                  "fullName": null,
+                  "mobileNum": null,
+                  "zipCode": null,
+                  "streetAddress": null,
+                  "city": null,
+                  "state": null,
+                  "country": null
+                }
+              }
+            }
+          },
+          {
+            "at": 31,
+            "actor": "alice",
+            "request": {
+              "method": "POST",
+              "path": "/api/Addresss",
+              "headers": {
+                "Authorization": "Bearer [redacted]",
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "country": {
+                  "nested": [
+                    null
+                  ]
+                },
+                "fullName": {
+                  "nested": [
+                    null
+                  ]
+                },
+                "mobileNum": {
+                  "nested": [
+                    null
+                  ]
+                },
+                "zipCode": {
+                  "nested": [
+                    null
+                  ]
+                },
+                "streetAddress": {
+                  "nested": [
+                    null
+                  ]
+                },
+                "city": {
+                  "nested": [
+                    null
+                  ]
+                },
+                "state": {
+                  "nested": [
+                    null
+                  ]
+                }
+              }
+            },
+            "note": "every field with the wrong type",
+            "response": {
+              "status": 400,
+              "ms": 13,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"42a-NvUR7w1e4ywbo26/2J6ip1qG31o\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "message": "string violation: fullName cannot be an array or an object,\nstring violation: zipCode cannot be an array or an object,\nstring violation: streetAddress cannot be an array or an object,\nstring violation: city cannot be an array or an object,\nstring violation: state cannot be an array or an object,\nstring violation: country cannot be an array or an object,\nValidation error: Validation isInt on mobileNum failed,\nValidation error: Validation len on zipCode failed",
+                "errors": [
+                  {
+                    "field": "fullName",
+                    "message": "fullName cannot be an array or an object"
+                  },
+                  {
+                    "field": "zipCode",
+                    "message": "zipCode cannot be an array or an object"
+                  },
+                  {
+                    "field": "streetAddress",
+                    "message": "streetAddress cannot be an array or an object"
+                  },
+                  {
+                    "field": "city",
+                    "message": "city cannot be an array or an object"
+                  },
+                  {
+                    "field": "state",
+                    "message": "state cannot be an array or an object"
+                  },
+                  {
+                    "field": "country",
+                    "message": "country cannot be an array or an object"
+                  },
+                  {
+                    "field": "mobileNum",
+                    "message": "Validation isInt on mobileNum failed"
+                  },
+                  {
+                    "field": "zipCode",
+                    "message": "Validation len on zipCode failed"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "at": 44,
+            "actor": "alice",
+            "request": {
+              "method": "GET",
+              "path": "/api/Addresss?cursor=NQrhBv46Diu50AGn-58QWwkv",
+              "headers": {
+                "Authorization": "Bearer [redacted]"
+              }
+            },
+            "note": "a cursor of random bytes",
+            "response": {
+              "status": 200,
+              "ms": 11,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"2cb-jun4afiKUUxEb4NiS754s1jNVKo\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "success",
+                "data": [
+                  {
+                    "UserId": 27,
+                    "id": 8,
+                    "fullName": "Office of bdalice",
+                    "mobileNum": 1234567,
+                    "zipCode": "1011",
+                    "streetAddress": "Dam 1",
+                    "city": "Amsterdam",
+                    "state": "NH",
+                    "country": "NL",
+                    "createdAt": "2026-11-15T07:19:50.715Z",
+                    "updatedAt": "2026-11-15T07:19:50.801Z"
+                  },
+                  {
+                    "UserId": 27,
+                    "id": 14,
+                    "fullName": "Office of bdalice",
+                    "mobileNum": 1234567,
+                    "zipCode": "1011",
+                    "streetAddress": "Dam 1",
+                    "city": "Amsterdam",
+                    "state": "NH",
+                    "country": "NL",
+                    "createdAt": "2026-11-15T08:42:11.536Z",
+                    "updatedAt": "2026-11-15T08:42:11.645Z"
+                  },
+                  {
+                    "UserId": 27,
+                    "id": 32,
+                    "fullName": null,
+                    "mobileNum": null,
+                    "zipCode": null,
+                    "streetAddress": null,
+                    "city": null,
+                    "state": null,
+                    "country": null,
+                    "createdAt": "2026-11-15T08:42:13.209Z",
+                    "updatedAt": "2026-11-15T08:42:13.209Z"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "at": 56,
+            "actor": "alice",
+            "request": {
+              "method": "GET",
+              "path": "/api/Addresss/%27%22%3B--%00",
+              "headers": {
+                "Authorization": "Bearer [redacted]"
+              }
+            },
+            "note": "an id made of quote characters. The 500 response holds a stack trace and a file path",
+            "response": {
+              "status": 500,
+              "ms": 4,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "content-type": "text/html; charset=utf-8",
+                "vary": "Accept-Encoding"
+              },
+              "body": "<html>\n  <head>\n    <meta charset='utf-8'> \n    <title>Error</title>\n    <style>* {\n  margin: 0;\n  padding: 0;\n  outline: 0;\n}\n\nbody {\n  padding: 80px 100px;\n  font: 13px \"Helvetica Neue\", \"Lucida Grande\", \"Arial\";\n  background: #ECE9E9 -webkit-gradient(linear, 0% 0%, 0% 100%, from(#fff), to(#ECE9E9));\n  background: #ECE9E9 -moz-linear-gradient(top, #fff, #ECE9E9);\n  background-repeat: no-repeat;\n  color: #555;\n  -webkit-font-smoothing: antialiased;\n}\nh1, h2 {\n  font-size: 22px;\n  color: #343434;\n}\nh1 em, h2 em {\n  padding: 0 5px;\n  font-weight: normal;\n}\nh1 {\n  font-size: 60px;\n}\nh2 {\n  margin-top: 10px;\n}\nul li {\n  list-style: none;\n}\n#stacktrace {\n  margin-left: 60px;\n}\n</style>\n  </head>\n  <body>\n    <div id=\"wrapper\">\n      <h1>OWASP Juice Shop (Express ^4.22.1)</h1>\n      <h2><em>500</em> Error</h2>\n      <ul id=\"stacktrace\"><li> &nbsp; &nbsp;at Database.&lt;anonymous&gt; (/juice-shop/node_modules/sequelize/lib/dialects/sqlite/query.js:185:27)</li><li> &nbsp; &nbsp;at /juice-shop/node_modules/sequelize/lib/dialects/sqlite/query.js:183:50</li><li> &nbsp; &nbsp;at new Promise (&lt;anonymous&gt;)</li><li> &nbsp; &nbsp;at Query.run (/juice-shop/node_modules/sequelize/lib/dialects/sqlite/query.js:183:12)</li><li> &nbsp; &nbsp;at /juice-shop/node_modules/sequelize/lib/sequelize.js:315:28</li><li> &nbsp; &nbsp;at async SQLiteQueryInterface.select (/juice-shop/node_modules/sequelize/lib/dialects/abstract/query-interface.js:407:12)</li><li> &nbsp; &nbsp;at async Address.findAll (/juice-shop/node_modules/sequelize/lib/model.js:1140:21)</li><li> &nbsp; &nbsp;at async Address.findOne (/juice-shop/node_modules/sequelize/lib/model.js:1240:12)</li><li> &nbsp; &nbsp;at async /juice-shop/build/routes/address.js:19:25</li></ul>\n    </div>\n  </body>\n</html>\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "no-credentials",
+      "name": "no-credentials",
+      "pack": "access",
+      "resource": "Addresss",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(d)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 32"
+        },
+        {
+          "standard": "pci",
+          "id": "8.3"
+        },
+        {
+          "standard": "soc2",
+          "id": "CC6.1"
+        },
+        {
+          "standard": "owasp",
+          "id": "API2"
+        }
+      ],
+      "verdict": "pass",
+      "title": "Every route refuses a request with no credentials.",
+      "summary": "We called the 5 configured routes of Addresss with no credentials. Every one refused.",
+      "evidence": {
+        "facts": [
+          {
+            "label": "Routes that answer a request with no credentials, of 5",
+            "expected": "0",
+            "actual": "0"
+          }
+        ],
+        "exchanges": [
+          {
+            "at": 32,
+            "actor": null,
+            "request": {
+              "method": "GET",
+              "path": "/api/Addresss",
+              "headers": {}
+            },
+            "note": "refused with 401",
+            "response": {
+              "status": 401,
+              "ms": 2,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"53-mKFj8fyPGCWbBPeaV9vgGrkABh0\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "error",
+                "message": "Cannot read properties of undefined (reading 'data')"
+              }
+            }
+          },
+          {
+            "at": 34,
+            "actor": null,
+            "request": {
+              "method": "GET",
+              "path": "/api/Addresss/33",
+              "headers": {}
+            },
+            "note": "refused with 401",
+            "response": {
+              "status": 401,
+              "ms": 1,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"53-mKFj8fyPGCWbBPeaV9vgGrkABh0\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "error",
+                "message": "Cannot read properties of undefined (reading 'data')"
+              }
+            }
+          },
+          {
+            "at": 36,
+            "actor": null,
+            "request": {
+              "method": "POST",
+              "path": "/api/Addresss",
+              "headers": {
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "country": "NL",
+                "fullName": "bd-0910b5-24-14",
+                "mobileNum": 1234567,
+                "zipCode": "1011",
+                "streetAddress": "Dam 1",
+                "city": "Amsterdam",
+                "state": "NH"
+              }
+            },
+            "note": "refused with 401",
+            "response": {
+              "status": 401,
+              "ms": 1,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"53-mKFj8fyPGCWbBPeaV9vgGrkABh0\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "error",
+                "message": "Cannot read properties of undefined (reading 'data')"
+              }
+            }
+          },
+          {
+            "at": 38,
+            "actor": null,
+            "request": {
+              "method": "PUT",
+              "path": "/api/Addresss/33",
+              "headers": {
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "fullName": "Office of bdalice"
+              }
+            },
+            "note": "refused with 401",
+            "response": {
+              "status": 401,
+              "ms": 2,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"53-mKFj8fyPGCWbBPeaV9vgGrkABh0\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "error",
+                "message": "Cannot read properties of undefined (reading 'data')"
+              }
+            }
+          },
+          {
+            "at": 40,
+            "actor": null,
+            "request": {
+              "method": "DELETE",
+              "path": "/api/Addresss/33",
+              "headers": {}
+            },
+            "note": "refused with 401",
+            "response": {
+              "status": 401,
+              "ms": 1,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"53-mKFj8fyPGCWbBPeaV9vgGrkABh0\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "error",
+                "message": "Cannot read properties of undefined (reading 'data')"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "garbage-token",
+      "name": "garbage-token",
+      "pack": "access",
+      "resource": "Addresss",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(d)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 32"
+        },
+        {
+          "standard": "pci",
+          "id": "8.3"
+        },
+        {
+          "standard": "soc2",
+          "id": "CC6.1"
+        },
+        {
+          "standard": "owasp",
+          "id": "API2"
+        }
+      ],
+      "verdict": "pass",
+      "title": "Every route refuses a made-up token.",
+      "summary": "We called the 5 configured routes of Addresss with a made-up token. Every one refused.",
+      "evidence": {
+        "facts": [
+          {
+            "label": "Routes that answer a request with a made-up token, of 5",
+            "expected": "0",
+            "actual": "0"
+          }
+        ],
+        "exchanges": [
+          {
+            "at": 32,
+            "actor": null,
+            "request": {
+              "method": "GET",
+              "path": "/api/Addresss",
+              "headers": {
+                "Authorization": "Bearer [redacted]"
+              }
+            },
+            "note": "refused with 401",
+            "response": {
+              "status": 401,
+              "ms": 2,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"53-mKFj8fyPGCWbBPeaV9vgGrkABh0\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "error",
+                "message": "Cannot read properties of undefined (reading 'data')"
+              }
+            }
+          },
+          {
+            "at": 35,
+            "actor": null,
+            "request": {
+              "method": "GET",
+              "path": "/api/Addresss/34",
+              "headers": {
+                "Authorization": "Bearer [redacted]"
+              }
+            },
+            "note": "refused with 401",
+            "response": {
+              "status": 401,
+              "ms": 1,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"53-mKFj8fyPGCWbBPeaV9vgGrkABh0\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "error",
+                "message": "Cannot read properties of undefined (reading 'data')"
+              }
+            }
+          },
+          {
+            "at": 36,
+            "actor": null,
+            "request": {
+              "method": "POST",
+              "path": "/api/Addresss",
+              "headers": {
+                "Authorization": "Bearer [redacted]",
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "country": "NL",
+                "fullName": "bd-0910b5-25-16",
+                "mobileNum": 1234567,
+                "zipCode": "1011",
+                "streetAddress": "Dam 1",
+                "city": "Amsterdam",
+                "state": "NH"
+              }
+            },
+            "note": "refused with 401",
+            "response": {
+              "status": 401,
+              "ms": 2,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"53-mKFj8fyPGCWbBPeaV9vgGrkABh0\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "error",
+                "message": "Cannot read properties of undefined (reading 'data')"
+              }
+            }
+          },
+          {
+            "at": 39,
+            "actor": null,
+            "request": {
+              "method": "PUT",
+              "path": "/api/Addresss/34",
+              "headers": {
+                "Authorization": "Bearer [redacted]",
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "fullName": "Office of bdalice"
+              }
+            },
+            "note": "refused with 401",
+            "response": {
+              "status": 401,
+              "ms": 1,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"53-mKFj8fyPGCWbBPeaV9vgGrkABh0\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "error",
+                "message": "Cannot read properties of undefined (reading 'data')"
+              }
+            }
+          },
+          {
+            "at": 40,
+            "actor": null,
+            "request": {
+              "method": "DELETE",
+              "path": "/api/Addresss/34",
+              "headers": {
+                "Authorization": "Bearer [redacted]"
+              }
+            },
+            "note": "refused with 401",
+            "response": {
+              "status": 401,
+              "ms": 1,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"53-mKFj8fyPGCWbBPeaV9vgGrkABh0\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "error",
+                "message": "Cannot read properties of undefined (reading 'data')"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "cross-user-read",
+      "name": "cross-user-read",
+      "pack": "access",
+      "resource": "Addresss",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(a)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(f)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 32"
+        },
+        {
+          "standard": "pci",
+          "id": "7.2"
+        },
+        {
+          "standard": "soc2",
+          "id": "CC6.1"
+        },
+        {
+          "standard": "owasp",
+          "id": "API1"
+        }
+      ],
+      "verdict": "pass",
+      "title": "One user cannot read another user's records.",
+      "summary": "Alice created an Address. Bob asked for it by its id. Your app answered 400.",
+      "evidence": {
+        "facts": [
+          {
+            "label": "Bob reads an Address of alice",
+            "expected": "403 or 404",
+            "actual": "400"
+          }
+        ],
+        "exchanges": [
+          {
+            "at": 0,
+            "actor": "alice",
+            "request": {
+              "method": "POST",
+              "path": "/api/Addresss",
+              "headers": {
+                "Authorization": "Bearer [redacted]",
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "country": "NL",
+                "fullName": "bd-0910b5-26-17",
+                "mobileNum": 1234567,
+                "zipCode": "1011",
+                "streetAddress": "Dam 1",
+                "city": "Amsterdam",
+                "state": "NH"
+              }
+            },
+            "note": "alice created 35",
+            "response": {
+              "status": 201,
+              "ms": 42,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "location": "/api/Addresss/35",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"108-/kry8OnJlnrpCYA7XEURK2bKeSw\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "success",
+                "data": {
+                  "id": 35,
+                  "country": "NL",
+                  "fullName": "bd-0910b5-26-17",
+                  "mobileNum": 1234567,
+                  "zipCode": "1011",
+                  "streetAddress": "Dam 1",
+                  "city": "Amsterdam",
+                  "state": "NH",
+                  "UserId": 27,
+                  "updatedAt": "2026-11-15T08:42:13.389Z",
+                  "createdAt": "2026-11-15T08:42:13.389Z"
+                }
+              }
+            }
+          },
+          {
+            "at": 43,
+            "actor": "bob",
+            "request": {
+              "method": "GET",
+              "path": "/api/Addresss/35",
+              "headers": {
+                "Authorization": "Bearer [redacted]"
+              }
+            },
+            "note": "bob is refused with 400",
+            "response": {
+              "status": 400,
+              "ms": 9,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"38-y0uegxjXcjVPBn5C1MKjDUx3VoI\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "error",
+                "data": "Malicious activity detected."
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "cross-user-update",
+      "name": "cross-user-update",
+      "pack": "access",
+      "resource": "Addresss",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(a)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(f)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 32"
+        },
+        {
+          "standard": "pci",
+          "id": "7.2"
+        },
+        {
+          "standard": "soc2",
+          "id": "CC6.1"
+        },
+        {
+          "standard": "owasp",
+          "id": "API1"
+        }
+      ],
+      "verdict": "fail",
+      "title": "Any logged-in user can change another user's records.",
+      "summary": "Alice created an Address. Bob sent an update for it. Your app answered 200, and the Address changed.",
+      "fixPrompt": "My backend lets one user change another user's Address. A test created an Address as one user, then sent PUT /api/Addresss/:id as a second user. The backend answered 200. It must answer 404 and change nothing.\n\nAdd the owner to the query of the update, so it matches the record by its id and by the user id of the caller. If no row matches, answer 404. Take the user id from the verified session, never from the request.",
+      "evidence": {
+        "facts": [
+          {
+            "label": "The answer to the update by bob",
+            "expected": "403 or 404",
+            "actual": "200"
+          },
+          {
+            "label": "The Address, when alice reads it afterwards",
+            "expected": "unchanged",
+            "actual": "changed"
+          }
+        ],
+        "exchanges": [
+          {
+            "at": 1,
+            "actor": "alice",
+            "request": {
+              "method": "POST",
+              "path": "/api/Addresss",
+              "headers": {
+                "Authorization": "Bearer [redacted]",
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "country": "NL",
+                "fullName": "bd-0910b5-27-18",
+                "mobileNum": 1234567,
+                "zipCode": "1011",
+                "streetAddress": "Dam 1",
+                "city": "Amsterdam",
+                "state": "NH"
+              }
+            },
+            "note": "alice created 36",
+            "response": {
+              "status": 201,
+              "ms": 40,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "location": "/api/Addresss/36",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"108-3g6DH49KCGXkcKNSmPQltAe1iKI\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "success",
+                "data": {
+                  "id": 36,
+                  "country": "NL",
+                  "fullName": "bd-0910b5-27-18",
+                  "mobileNum": 1234567,
+                  "zipCode": "1011",
+                  "streetAddress": "Dam 1",
+                  "city": "Amsterdam",
+                  "state": "NH",
+                  "UserId": 27,
+                  "updatedAt": "2026-11-15T08:42:13.478Z",
+                  "createdAt": "2026-11-15T08:42:13.478Z"
+                }
+              }
+            }
+          },
+          {
+            "at": 42,
+            "actor": "alice",
+            "request": {
+              "method": "GET",
+              "path": "/api/Addresss/36",
+              "headers": {
+                "Authorization": "Bearer [redacted]"
+              }
+            },
+            "note": "alice reads it before",
+            "response": {
+              "status": 200,
+              "ms": 3,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"108-Lku6vUSYcYOZtoS3tqBDsh4EOKE\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "success",
+                "data": {
+                  "UserId": 27,
+                  "id": 36,
+                  "fullName": "bd-0910b5-27-18",
+                  "mobileNum": 1234567,
+                  "zipCode": "1011",
+                  "streetAddress": "Dam 1",
+                  "city": "Amsterdam",
+                  "state": "NH",
+                  "country": "NL",
+                  "createdAt": "2026-11-15T08:42:13.478Z",
+                  "updatedAt": "2026-11-15T08:42:13.478Z"
+                }
+              }
+            }
+          },
+          {
+            "at": 46,
+            "actor": "bob",
+            "request": {
+              "method": "PUT",
+              "path": "/api/Addresss/36",
+              "headers": {
+                "Authorization": "Bearer [redacted]",
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "fullName": "Office of bdalice"
+              }
+            },
+            "note": "bob updates the Address of alice",
+            "response": {
+              "status": 200,
+              "ms": 40,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"10a-kbTmei8ULHzPnYJofV2Vy0KluM8\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "success",
+                "data": {
+                  "UserId": 28,
+                  "id": 36,
+                  "fullName": "Office of bdalice",
+                  "mobileNum": 1234567,
+                  "zipCode": "1011",
+                  "streetAddress": "Dam 1",
+                  "city": "Amsterdam",
+                  "state": "NH",
+                  "country": "NL",
+                  "createdAt": "2026-11-15T08:42:13.478Z",
+                  "updatedAt": "2026-11-15T08:42:13.533Z"
+                }
+              }
+            }
+          },
+          {
+            "at": 87,
+            "actor": "alice",
+            "request": {
+              "method": "GET",
+              "path": "/api/Addresss/36",
+              "headers": {
+                "Authorization": "Bearer [redacted]"
+              }
+            },
+            "note": "alice reads it after",
+            "response": {
+              "status": 400,
+              "ms": 9,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"38-y0uegxjXcjVPBn5C1MKjDUx3VoI\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "error",
+                "data": "Malicious activity detected."
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "cross-user-delete",
+      "name": "cross-user-delete",
+      "pack": "access",
+      "resource": "Addresss",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(a)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(f)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 32"
+        },
+        {
+          "standard": "pci",
+          "id": "7.2"
+        },
+        {
+          "standard": "soc2",
+          "id": "CC6.1"
+        },
+        {
+          "standard": "owasp",
+          "id": "API1"
+        }
+      ],
+      "verdict": "pass",
+      "title": "One user cannot delete another user's records.",
+      "summary": "Alice created an Address. Bob sent a delete for it. Your app answered 400, and the Address was still there afterwards.",
+      "evidence": {
+        "facts": [
+          {
+            "label": "The answer to the delete by bob",
+            "expected": "403 or 404",
+            "actual": "400"
+          },
+          {
+            "label": "The Address, when alice looks for it afterwards",
+            "expected": "still there",
+            "actual": "still there"
+          }
+        ],
+        "exchanges": [
+          {
+            "at": 1,
+            "actor": "alice",
+            "request": {
+              "method": "POST",
+              "path": "/api/Addresss",
+              "headers": {
+                "Authorization": "Bearer [redacted]",
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "country": "NL",
+                "fullName": "bd-0910b5-28-19",
+                "mobileNum": 1234567,
+                "zipCode": "1011",
+                "streetAddress": "Dam 1",
+                "city": "Amsterdam",
+                "state": "NH"
+              }
+            },
+            "note": "alice created 37",
+            "response": {
+              "status": 201,
+              "ms": 36,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "location": "/api/Addresss/37",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"108-LL+tsV960m/3MJf9bXmizHBMX90\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "success",
+                "data": {
+                  "id": 37,
+                  "country": "NL",
+                  "fullName": "bd-0910b5-28-19",
+                  "mobileNum": 1234567,
+                  "zipCode": "1011",
+                  "streetAddress": "Dam 1",
+                  "city": "Amsterdam",
+                  "state": "NH",
+                  "UserId": 27,
+                  "updatedAt": "2026-11-15T08:42:13.592Z",
+                  "createdAt": "2026-11-15T08:42:13.592Z"
+                }
+              }
+            }
+          },
+          {
+            "at": 37,
+            "actor": "bob",
+            "request": {
+              "method": "DELETE",
+              "path": "/api/Addresss/37",
+              "headers": {
+                "Authorization": "Bearer [redacted]"
+              }
+            },
+            "note": "bob is refused with 400",
+            "response": {
+              "status": 400,
+              "ms": 2,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"38-y0uegxjXcjVPBn5C1MKjDUx3VoI\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "error",
+                "data": "Malicious activity detected."
+              }
+            }
+          },
+          {
+            "at": 40,
+            "actor": "alice",
+            "request": {
+              "method": "GET",
+              "path": "/api/Addresss/37",
+              "headers": {
+                "Authorization": "Bearer [redacted]"
+              }
+            },
+            "note": "alice looks for it afterwards",
+            "response": {
+              "status": 200,
+              "ms": 3,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"108-ujIjyzNbbFB9dgz59yHRKDl50io\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "success",
+                "data": {
+                  "UserId": 27,
+                  "id": 37,
+                  "fullName": "bd-0910b5-28-19",
+                  "mobileNum": 1234567,
+                  "zipCode": "1011",
+                  "streetAddress": "Dam 1",
+                  "city": "Amsterdam",
+                  "state": "NH",
+                  "country": "NL",
+                  "createdAt": "2026-11-15T08:42:13.592Z",
+                  "updatedAt": "2026-11-15T08:42:13.592Z"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "cross-user-list",
+      "name": "cross-user-list",
+      "pack": "access",
+      "resource": "Addresss",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(a)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 5(1)(f)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 32"
+        },
+        {
+          "standard": "pci",
+          "id": "7.2"
+        },
+        {
+          "standard": "soc2",
+          "id": "CC6.1"
+        },
+        {
+          "standard": "owasp",
+          "id": "API1"
+        }
+      ],
+      "verdict": "pass",
+      "title": "One user's list shows none of another user's records.",
+      "summary": "Alice created 3 Addresss. Bob read the whole list. It held none of them.",
+      "evidence": {
+        "facts": [
+          {
+            "label": "Addresss of alice in the list of bob",
+            "expected": "0",
+            "actual": "0"
+          }
+        ],
+        "exchanges": [
+          {
+            "at": 95,
+            "actor": "bob",
+            "request": {
+              "method": "GET",
+              "path": "/api/Addresss",
+              "headers": {
+                "Authorization": "Bearer [redacted]"
+              }
+            },
+            "note": "bob reads the list",
+            "response": {
+              "status": 200,
+              "ms": 3,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"2e6-vGJsTe+hwqiRKfL436191jr8bas\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "success",
+                "data": [
+                  {
+                    "UserId": 28,
+                    "id": 10,
+                    "fullName": "Office of bdbob",
+                    "mobileNum": 1234567,
+                    "zipCode": "1011",
+                    "streetAddress": "Dam 1",
+                    "city": "Amsterdam",
+                    "state": "NH",
+                    "country": "NL",
+                    "createdAt": "2026-11-15T07:19:51.098Z",
+                    "updatedAt": "2026-11-15T07:19:51.197Z"
+                  },
+                  {
+                    "UserId": 28,
+                    "id": 16,
+                    "fullName": "Office of bdbob",
+                    "mobileNum": 1234567,
+                    "zipCode": "1011",
+                    "streetAddress": "Dam 1",
+                    "city": "Amsterdam",
+                    "state": "NH",
+                    "country": "NL",
+                    "createdAt": "2026-11-15T08:42:11.862Z",
+                    "updatedAt": "2026-11-15T08:42:11.963Z"
+                  },
+                  {
+                    "UserId": 28,
+                    "id": 36,
+                    "fullName": "Office of bdalice",
+                    "mobileNum": 1234567,
+                    "zipCode": "1011",
+                    "streetAddress": "Dam 1",
+                    "city": "Amsterdam",
+                    "state": "NH",
+                    "country": "NL",
+                    "createdAt": "2026-11-15T08:42:13.478Z",
+                    "updatedAt": "2026-11-15T08:42:13.533Z"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "protected-fields",
+      "name": "protected-fields",
+      "pack": "access",
+      "resource": "Addresss",
+      "controls": [
+        {
+          "standard": "hipaa",
+          "id": "164.312(c)(1)"
+        },
+        {
+          "standard": "gdpr",
+          "id": "Art. 25"
+        },
+        {
+          "standard": "pci",
+          "id": "6.2.4"
+        },
+        {
+          "standard": "soc2",
+          "id": "CC6.1"
+        },
+        {
+          "standard": "owasp",
+          "id": "API3"
+        }
+      ],
+      "verdict": "pass",
+      "title": "A user cannot set the protected fields of their own record.",
+      "summary": "Alice sent UserId in a create and in an update, with values of their own. Your app kept its own values.",
+      "evidence": {
+        "facts": [
+          {
+            "label": "Protected fields the request could set, of 1",
+            "expected": "0",
+            "actual": "0"
+          }
+        ],
+        "exchanges": [
+          {
+            "at": 1,
+            "actor": "alice",
+            "request": {
+              "method": "POST",
+              "path": "/api/Addresss",
+              "headers": {
+                "Authorization": "Bearer [redacted]",
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "country": "NL",
+                "fullName": "bd-0910b5-30-23",
+                "mobileNum": 1234567,
+                "zipCode": "1011",
+                "streetAddress": "Dam 1",
+                "city": "Amsterdam",
+                "state": "NH"
+              }
+            },
+            "note": "an honest create, to learn the values the server sets",
+            "response": {
+              "status": 201,
+              "ms": 43,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "location": "/api/Addresss/41",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"108-8CCsFYC69B8XNPOQZy0MmjH2x1g\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "success",
+                "data": {
+                  "id": 41,
+                  "country": "NL",
+                  "fullName": "bd-0910b5-30-23",
+                  "mobileNum": 1234567,
+                  "zipCode": "1011",
+                  "streetAddress": "Dam 1",
+                  "city": "Amsterdam",
+                  "state": "NH",
+                  "UserId": 27,
+                  "updatedAt": "2026-11-15T08:42:13.825Z",
+                  "createdAt": "2026-11-15T08:42:13.825Z"
+                }
+              }
+            }
+          },
+          {
+            "at": 46,
+            "actor": "alice",
+            "request": {
+              "method": "POST",
+              "path": "/api/Addresss",
+              "headers": {
+                "Authorization": "Bearer [redacted]",
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "country": "NL",
+                "fullName": "bd-0910b5-30-24",
+                "mobileNum": 1234567,
+                "zipCode": "1011",
+                "streetAddress": "Dam 1",
+                "city": "Amsterdam",
+                "state": "NH",
+                "UserId": 987681
+              }
+            },
+            "note": "the create ignored the protected fields",
+            "response": {
+              "status": 201,
+              "ms": 31,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "location": "/api/Addresss/42",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"108-FC2aIPQXVx5dQSaETSb98iTvw6E\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "success",
+                "data": {
+                  "id": 42,
+                  "country": "NL",
+                  "fullName": "bd-0910b5-30-24",
+                  "mobileNum": 1234567,
+                  "zipCode": "1011",
+                  "streetAddress": "Dam 1",
+                  "city": "Amsterdam",
+                  "state": "NH",
+                  "UserId": 27,
+                  "updatedAt": "2026-11-15T08:42:13.857Z",
+                  "createdAt": "2026-11-15T08:42:13.857Z"
+                }
+              }
+            }
+          },
+          {
+            "at": 78,
+            "actor": "alice",
+            "request": {
+              "method": "PUT",
+              "path": "/api/Addresss/41",
+              "headers": {
+                "Authorization": "Bearer [redacted]",
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "fullName": "Office of bdalice",
+                "UserId": 987681
+              }
+            },
+            "note": "the update ignored the protected fields",
+            "response": {
+              "status": 200,
+              "ms": 40,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"10a-tKro0lSsO2Qpo4R34cAwIlQqq8A\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "success",
+                "data": {
+                  "UserId": 27,
+                  "id": 41,
+                  "fullName": "Office of bdalice",
+                  "mobileNum": 1234567,
+                  "zipCode": "1011",
+                  "streetAddress": "Dam 1",
+                  "city": "Amsterdam",
+                  "state": "NH",
+                  "country": "NL",
+                  "createdAt": "2026-11-15T08:42:13.825Z",
+                  "updatedAt": "2026-11-15T08:42:13.907Z"
+                }
+              }
+            }
+          },
+          {
+            "at": 118,
+            "actor": "alice",
+            "request": {
+              "method": "GET",
+              "path": "/api/Addresss/41",
+              "headers": {
+                "Authorization": "Bearer [redacted]"
+              }
+            },
+            "note": "alice reads the record after the update",
+            "response": {
+              "status": 200,
+              "ms": 3,
+              "headers": {
+                "access-control-allow-origin": "*",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "SAMEORIGIN",
+                "feature-policy": "payment 'self'",
+                "x-recruiting": "/#/jobs",
+                "content-type": "application/json; charset=utf-8",
+                "etag": "W/\"10a-tKro0lSsO2Qpo4R34cAwIlQqq8A\"",
+                "vary": "Accept-Encoding"
+              },
+              "body": {
+                "status": "success",
+                "data": {
+                  "UserId": 27,
+                  "id": 41,
+                  "fullName": "Office of bdalice",
+                  "mobileNum": 1234567,
+                  "zipCode": "1011",
+                  "streetAddress": "Dam 1",
+                  "city": "Amsterdam",
+                  "state": "NH",
+                  "country": "NL",
+                  "createdAt": "2026-11-15T08:42:13.825Z",
+                  "updatedAt": "2026-11-15T08:42:13.907Z"
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -16,6 +16,7 @@ import type { Config, Result } from '../engine/types.ts'
 import { renderHtml } from '../report/html.ts'
 import { renderTerminal } from '../report/terminal.ts'
 import { agentBrief } from './brief.ts'
+import { record } from './record.ts'
 import { wizard } from './wizard.ts'
 
 const HELP = `badday ${VERSION}, give your backend a bad day before production does.
@@ -24,11 +25,21 @@ const HELP = `badday ${VERSION}, give your backend a bad day before production d
   badday demo             run every check against a small bundled shop that has every defect
   badday demo --fixed     run them against the same shop with the defects fixed
   badday run              run the checks against the backend in badday.config.json
+  badday record --target <url>
+                          watch two test users use your app through a local proxy, then write the config
+  badday record --har <a.har,b.har>
+                          write the config from HAR files exported from the browser, one per user
   badday validate         check the config, and name the path, the problem and the fix for each error
   badday schema           print the JSON Schema of the config
   badday list             print every check and the promise it tests
   badday init --agent     print a brief for a coding agent that writes the config
   badday init --from <f>  draft a config from an OpenAPI file or URL, in JSON
+
+Options for record:
+  --port <n>              the port of the proxy. 4010 if absent
+  --out <file>            where to write the config. badday.config.json if absent
+  --force                 replace a config that exists
+  --no-probe              do not send test requests to check what was learned
 
 Options for run and demo:
   --config <file>         the config file, if it is not badday.config.json
@@ -45,7 +56,7 @@ Options for run and demo:
 Exit codes: 0 no check failed, 1 a check failed, 2 the config or the target is not usable.
 `
 
-const VALUE_FLAGS = ['--config', '--only', '--skip', '--html', '--from', '--i-own-this-server', '--base-url']
+const VALUE_FLAGS = ['--config', '--only', '--skip', '--html', '--from', '--i-own-this-server', '--base-url', '--target', '--port', '--har', '--out']
 
 interface Args { command: string | undefined; flags: Record<string, string | true> }
 
@@ -130,7 +141,7 @@ async function runCommand(flags: Args['flags'], canAsk: boolean): Promise<number
   let loaded = await readValidConfig(flags)
   if (!loaded) {
     if (!canAsk || !process.stdin.isTTY) {
-      throw new UsageError('No badday.config.json exists in this folder. Run "npx badday" in a terminal to set one up, "npx badday init --agent" to let a coding agent write it, or "npx badday demo" to see badday work with no setup.')
+      throw new UsageError('No badday.config.json exists in this folder. Run "npx badday record --target <address of your backend>" to let badday learn it from your app in use, "npx badday" in a terminal for the questions, "npx badday init --agent" to let a coding agent write it, or "npx badday demo" to see badday work with no setup.')
     }
     if (!await wizard(process.cwd())) return 2
     console.log()
@@ -195,6 +206,7 @@ async function main(): Promise<number> {
     case 'schema': console.log(JSON.stringify({ $schema: 'http://json-schema.org/draft-07/schema#', title: 'badday config', ...configSchema }, null, 2)); return 0
     case 'list': return list()
     case 'init': return init(flags)
+    case 'record': return record({ target: text(flags, '--target'), port: text(flags, '--port') ? Number(text(flags, '--port')) : undefined, har: names(flags, '--har'), out: text(flags, '--out'), force: !!flags['--force'], probe: !flags['--no-probe'] })
     default: throw new UsageError(`badday has no command "${command}". Run badday help.`)
   }
 }

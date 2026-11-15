@@ -42,6 +42,8 @@ export function agentBrief(): string {
 
 badday tests a running HTTP backend for broken promises: duplicate charges, replayed webhooks, data of one user shown to another, and crashes on bad input. It sends real requests and never reads the code of the backend. You write one file, \`badday.config.json\`. badday does the rest.
 
+If a person can use the app in a browser or an API client, \`npx badday record --target <address>\` writes the config from their traffic, and you can skip to step 3. Read the config it wrote and correct what it lists as open.
+
 ## The loop
 
 1. Find the routes and the authentication of the backend in this repository.

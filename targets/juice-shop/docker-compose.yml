@@ -1,0 +1,5 @@
+# OWASP Juice Shop from its published image, bound to the loopback address only. It is vulnerable on purpose.
+services:
+  juice-shop:
+    image: bkimminich/juice-shop:latest
+    ports: ["127.0.0.1:3200:3000"]

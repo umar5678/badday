@@ -7,6 +7,7 @@ import { Client } from '../engine/client.ts'
 import { buildModel, isLocalHost, UsageError } from '../engine/config.ts'
 import { draftFromOpenApi } from '../engine/openapi.ts'
 import type { Draft } from '../engine/openapi.ts'
+import { probe } from '../learn/probe.ts'
 import { PASTE_PROMPT } from './brief.ts'
 
 const PORTS = [3000, 8000, 8080, 5173, 4000, 5000]
@@ -56,7 +57,9 @@ export async function wizard(cwd: string, out: (line?: string) => void = console
     const description = await findDescription(baseUrl)
     if (!description) {
       out(`\nYour app publishes no API description at ${DESCRIPTIONS.slice(0, 4).join(', ')}, so badday cannot learn its routes by itself.`)
-      out('Your AI coding tool can write the config. Paste this into Cursor, Claude Code or Lovable:\n')
+      out('\nbadday can learn them by watching. Run this, then use your app as two test users:\n')
+      out(`  npx badday record --target ${baseUrl}\n`)
+      out('Or your AI coding tool can write the config. Paste this into Cursor, Claude Code or Lovable:\n')
       out('  ' + PASTE_PROMPT + '\n')
       out('Then run npx badday again.')
       return null
@@ -81,6 +84,12 @@ export async function wizard(cwd: string, out: (line?: string) => void = console
     out('\nA second user lets badday test if one user can reach the data of another. Without one, those checks report "not tested".')
     const second = await credential('Token of a second, different test user', true)
     draft.config.actors = { alice: { headers: { [header]: format(first) } }, ...(second ? { bob: { headers: { [header]: format(second) } } } : {}) }
+
+    // A description names the routes. The running backend shows the shapes: the wrapper, the id and the paging.
+    out('\nChecking the draft against your running app, with 2 test records per resource:')
+    const probed = await probe(draft.config)
+    for (const line of probed.notes) out('  - ' + line)
+    draft.questions.push(...probed.open)
 
     const file = resolve(cwd, 'badday.config.json')
     writeFileSync(file, JSON.stringify(draft.config, null, 2) + '\n')

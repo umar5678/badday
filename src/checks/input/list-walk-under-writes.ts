@@ -41,7 +41,7 @@ export const listWalkUnderWrites: Check = {
         if (id) seen.set(id, (seen.get(id) ?? 0) + 1)
       }
       sent.note = `page ${pages + 1}, ${page.rows.length} ${resource.name}`
-      if (pages === 0 && page.rows.length > PAGE) {
+      if (pages === 0 && page.rows.length > PAGE * 2) {
         return { verdict: 'not-configured', summary: `Your list returned ${page.rows.length} ${resource.name} when badday asked for pages of ${PAGE}, so it does not page, and there is no paging to test. If the list pages by a different parameter, correct list.limitParam in the config.` }
       }
       if (!step.advance(page)) { pages++; break }

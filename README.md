@@ -37,6 +37,30 @@ Each result is one of four verdicts: kept, broken, warning or not tested. A chec
 
 Start your app on your machine, then pick the path that fits you.
 
+### Let badday watch your app
+
+```
+npx badday record --target http://localhost:3000
+```
+
+This is the path that needs the least from you. badday starts a local proxy on port 4010 that passes everything on to your backend. Point your frontend or your API client at the proxy, then use your app as a first test user: log in, create one record, open it, change it, look at the list, delete one. Press Enter, do the same as a second user, and press Enter again.
+
+badday writes `badday.config.json` from what it saw: the routes, the credentials of both users, the wrapper around a record, the field that holds the id, and the routes your app itself reads with no login. Then it sends a few test requests to your running backend to learn what a recording cannot show, such as the page size parameter of the list and how the list reaches a second page. It prints what it learned and what it could not work out.
+
+```
+npx badday run
+```
+
+If you cannot change where your frontend sends its requests, export a HAR file per user from the network tab of your browser:
+
+```
+npx badday record --har alice.har,bob.har
+```
+
+Browsers leave credentials out of a HAR file by default. In Chrome, turn on "Allow to generate HAR with sensitive data" in the DevTools settings first.
+
+A recording cannot show three things, and badday does not guess them: if two identical records are legal (`duplicates`), how to make a request slow (`create.slow`), and if a list that shows one user the records of another is meant to (`shared`). It tells you when one of them matters.
+
 ### You built the app with an AI tool
 
 ```
@@ -171,6 +195,18 @@ Read those tabs for what they are. Most of each standard is about the organisati
 
 ## Tried on code we did not write
 
+Every config below was written by `badday record` from a scripted user session. Nobody described the backend by hand. `targets/` holds each session, the compose file that starts the target, and the results.
+
+[OWASP Juice Shop](https://github.com/juice-shop/juice-shop) is a shop with planted defects. The session added, changed and deleted a delivery address as two customers.
+
+| Check | Result |
+|---|---|
+| `cross-user-update` | broken. Bob sends a `PUT` for Alice's address and gets 200. The address now belongs to Bob, and Alice gets 400 when she asks for it |
+| `broken-json` | broken. Cut-off JSON gets a 500 |
+| `error-leak` | broken. The 500 carries a stack trace and file paths |
+| `cross-user-read`, `cross-user-delete`, `cross-user-list` | kept |
+| `no-credentials`, `garbage-token`, `protected-fields`, `body-too-large` | kept |
+
 [VAmPI](https://github.com/erev0s/VAmPI) is an API with known defects. Its compose file runs one secure and one vulnerable instance of the same code. `targets/vampi` holds the config and both results.
 
 | Check | Secure instance | Vulnerable instance |
@@ -182,7 +218,11 @@ Read those tabs for what they are. Most of each standard is about the organisati
 
 The other 24 checks report "not tested" there. VAmPI has no idempotency key, no webhook, no update or delete for books and no paging, and its other planted defects, such as SQL injection, are outside what badday tests. That is one catch, and the one the two instances differ in.
 
+badday also ran this way on five projects that are not vulnerable on purpose. Their results go to the maintainers first and are not listed here.
+
 ## Limits of version 0.1
+
+- `badday record` learns resources that have a create route and at least one more route on the same path. It does not learn webhooks, and it stores the tokens it saw, which expire.
 
 - The wizard takes a pasted token or cookie. It cannot log in with an email and a password yet. A `badday.config.mjs` can.
 - The webhook pack sends an event that names one of your own records. A handler that looks up an object at Stripe, or acts only on an id that Stripe issued earlier, gives it nothing to count. Those webhooks report a warning, not a result.

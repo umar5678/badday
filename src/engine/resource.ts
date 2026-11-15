@@ -87,6 +87,9 @@ export function createdId(ctx: Ctx, exchange: Exchange, opts: { lookup?: boolean
   if (!ok(exchange)) return null
   const fromResponse = idOf(ctx, exchange.response!.body)
   if (fromResponse) return fromResponse
+  // Some backends answer a create with the bare id, as a JSON string or number.
+  const bare = exchange.response!.body
+  if (typeof bare === 'number' || (typeof bare === 'string' && /^[\w.~-]{1,100}$/.test(bare) && /json/i.test(exchange.response!.headers['content-type'] ?? ''))) return String(bare)
   const { idField, markerField } = ctx.resource
   const sent = markerField === idField ? sentRecord(ctx.resource, exchange.request.body)?.[idField] : null
   if (typeof sent === 'string' || typeof sent === 'number') return String(sent)
@@ -96,7 +99,7 @@ export function createdId(ctx: Ctx, exchange: Exchange, opts: { lookup?: boolean
 }
 
 /** Finds records by their marker in the list, for a backend whose create response names no record. */
-async function idsByMarker(ctx: Ctx, actor: string, exchanges: Exchange[]): Promise<Map<Exchange, string>> {
+export async function idsByMarker(ctx: Ctx, actor: string, exchanges: Exchange[]): Promise<Map<Exchange, string>> {
   const found = new Map<Exchange, string>()
   const { markerField, list } = ctx.resource
   if (!markerField || !list) return found

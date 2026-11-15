@@ -7,6 +7,7 @@ const DEFAULT_MAX = 100
 const EXTRA = 20
 const HUGE = '100000'
 const SMALL = 2
+const SLACK = 8
 
 export const limitHuge: Check = {
   name: 'limit-huge',
@@ -31,7 +32,8 @@ export const limitHuge: Check = {
     // A list that ignores the page size has no cap to test. It returns everything, whatever the client asks.
     const small = await ctx.client.send({ actor: owner, method: 'GET', path: listPath(spec, { [spec.limitParam!]: String(SMALL) }), note: `a page of ${SMALL}, to see if the list takes a page size` })
     const smallPage = pageOf(small, spec, resource.name)
-    if (smallPage && smallPage.rows.length > SMALL) {
+    // Some backends add a fixed row or two to every page, so a few rows over the size still count as paging.
+    if (smallPage && smallPage.rows.length > SMALL + SLACK) {
       return {
         verdict: 'warning',
         title: 'Your list returns every record in one response.',
