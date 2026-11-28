@@ -5,7 +5,7 @@ import { buildModel, isLocalHost, UsageError } from './config.ts'
 import { controlsOf, MAPPING_LABEL, needsPerson, packs, standards } from './standards.ts'
 import type { Check, CheckResult, Config, Ctx, EvidenceExchange, Exchange, Model, Resource, Result, WebhookConfig } from './types.ts'
 
-export const VERSION = '0.1.0'
+export const VERSION = '0.1.1'
 const BODY_LIMIT = 2000
 const PROBE_TIMEOUT_MS = 4000
 const STALL_LIMIT_MS = 90_000

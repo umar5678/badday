@@ -47,7 +47,7 @@ code, pre { font-family: var(--mono); font-size: 12.5px; }
 .top { display: flex; align-items: center; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .brand { font: 700 17px var(--mono); letter-spacing: -0.02em; }
 .brand i { font-style: normal; color: var(--fail); }
-.meta { color: var(--muted); font-size: 13px; flex: 1; min-width: 220px; }
+.meta { color: var(--muted); font-size: 13px; flex: 1; min-width: 220px; display: flex; flex-wrap: wrap; gap: 2px 16px; }
 .meta code { color: var(--ink); }
 .theme { background: none; border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; font-size: 13px; color: var(--muted); }
 .theme:hover { color: var(--ink); border-color: var(--muted); }
@@ -238,13 +238,14 @@ function count(checks) {
 function drawTop() {
   const when = new Date(R.startedAt)
   const meta = document.getElementById('meta')
+  // Each fact is its own span. The gap between them is CSS, so no separator character is needed.
   meta.append(
-    h('code', {}, R.target), ' · ',
-    when.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }), ' · ',
-    (R.durationMs / 1000).toFixed(1) + ' s · ',
-    'created ' + R.records.created + ' records, deleted ' + R.records.deleted,
-    R.records.left ? ', left ' + R.records.left + ' behind' : '',
-    R.records.unidentified ? ', and ' + R.records.unidentified + ' more creates succeeded without naming a record' : '',
+    h('span', {}, h('code', {}, R.target)),
+    h('span', {}, when.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })),
+    h('span', {}, (R.durationMs / 1000).toFixed(1) + ' s'),
+    h('span', {}, 'created ' + R.records.created + ' records, deleted ' + R.records.deleted
+      + (R.records.left ? ', left ' + R.records.left + ' behind' : '')
+      + (R.records.unidentified ? ', and ' + R.records.unidentified + ' more creates succeeded without naming a record' : '')),
   )
   document.title = 'badday report, ' + R.target
   document.getElementById('sample').hidden = !R.sample
@@ -357,13 +358,13 @@ function chips(c) {
 
 function checkCard(c, compact) {
   const v = VERDICTS[c.verdict]
-  const chev = h('span', { class: 'chev', 'aria-hidden': 'true' }, '›')
+  const chev = h('span', { class: 'chev', 'aria-hidden': 'true' }, '>')
   const summary = compact
     ? h('summary', {}, h('span', { class: 'badge' }, v.label), h('span', { class: 'title' }, c.title),
         h('code', { class: 'name' }, c.name), chev)
     : h('summary', {}, h('span', { class: 'badge' }, v.label), h('span', { class: 'title' }, c.title), chev,
         h('span', { class: 'sum' }, c.summary),
-        h('span', { class: 'tags' }, h('code', {}, c.id || c.name), ' · ' + packTitle[c.pack]))
+        h('span', { class: 'tags' }, h('code', {}, c.id || c.name), ', ' + packTitle[c.pack]))
   return h('details', { class: 'check ' + c.verdict + (compact ? ' compact' : ''), id: 'check-' + (c.id || c.name) },
     summary,
     h('div', { class: 'body' }, compact && h('p', { class: 'sum' }, c.summary), facts(c), timeline(c), fix(c), chips(c)))
