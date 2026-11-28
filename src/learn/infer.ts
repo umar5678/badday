@@ -204,7 +204,7 @@ export function learn(seen: Seen[], baseUrl: string): Learned {
     }))
     if (!idField && samples.some(row => 'id' in row)) idField = 'id'
     if (!idField) idField = ['_id', 'uuid', 'slug', 'key'].find(field => samples.some(row => field in row))
-    if (idField && idField !== 'id') { resource.idField = idField; about.push(`a record is found by its "${idField}"`) }
+    if (idField && idField !== 'id') { resource.idField = idField; about.push(`the app finds a record by its "${idField}"`) }
     if (!idField) open.push(`badday could not tell which field of ${name} holds the id. Open one record in the app while badday records, or name the field in idField.`)
 
     // A text field for the marker. If the client picks the key of the record, that field is the marker.
@@ -212,7 +212,7 @@ export function learn(seen: Seen[], baseUrl: string): Learned {
       const answerNamesRecord = !!gotRecord && !!idField && idField in gotRecord
       if (idField && !answerNamesRecord && typeof sentRecord[idField] === 'string') {
         resource.markerField = idField
-        about.push(`the create answer names no record, and the client picks the "${idField}"`)
+        about.push(`the create answer names no record, and the client picks the "${idField}" itself`)
       } else {
         // A known name for free text first. If there is none, the longest value with a space in it, which a
         // person typed. The probe drops the field again if the backend refuses a marker there.
@@ -240,7 +240,9 @@ export function learn(seen: Seen[], baseUrl: string): Learned {
     if (open_.length) { resource.public = open_; about.push(`the app reads the ${open_.join(' and the ')} route with no login, so badday treats it as public`) }
 
     const routes = [resource.create && 'create', resource.list && 'list', resource.get && 'read', resource.update && 'update', resource.remove && 'delete'].filter(Boolean)
-    notes.push(`${name}: ${routes.join(', ')} at ${g.path}${about.length ? '. ' + about.join(', ') : ''}.`)
+    // One fact per line, so the summary reads as a list and not as one run-on sentence.
+    notes.push(`${name}: ${routes.join(', ')} at ${g.path}.`)
+    for (const fact of about) notes.push(`${name}: ${fact}.`)
     for (const [route, what] of [['get', 'opened one'], ['update', 'changed one'], ['remove', 'deleted one'], ['list', 'listed them']] as const) {
       if (!resource[route]) open.push(`Nobody ${what} of the ${name} during the recording, so badday knows no ${route === 'remove' ? 'delete' : route} route for them.`)
     }
