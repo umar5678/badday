@@ -22,3 +22,6 @@ targets/*/run.err
 targets/*/learned-run*.json
 !targets/vampi/learned-run*.json
 !targets/juice-shop/learned-run.json
+
+# The report a run writes in the folder it runs from
+badday-report.html

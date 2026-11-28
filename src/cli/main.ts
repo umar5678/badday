@@ -17,6 +17,7 @@ import { renderHtml } from '../report/html.ts'
 import { renderTerminal } from '../report/terminal.ts'
 import { agentBrief } from './brief.ts'
 import { record } from './record.ts'
+import { writeSkill } from './skill.ts'
 import { wizard } from './wizard.ts'
 
 const HELP = `badday ${VERSION}, give your backend a bad day before production does.
@@ -33,6 +34,7 @@ const HELP = `badday ${VERSION}, give your backend a bad day before production d
   badday schema           print the JSON Schema of the config
   badday list             print every check and the promise it tests
   badday init --agent     print a brief for a coding agent that writes the config
+  badday init --skill     write the Claude Code skill to .claude/skills/badday. --force replaces one
   badday init --from <f>  draft a config from an OpenAPI file or URL, in JSON
 
 Options for record:
@@ -162,8 +164,9 @@ async function validate(flags: Args['flags']): Promise<number> {
 
 async function init(flags: Args['flags']): Promise<number> {
   if (flags['--agent']) { process.stdout.write(agentBrief()); return 0 }
+  if (flags['--skill']) return writeSkill(!!flags['--force'])
   const from = text(flags, '--from')
-  if (!from) throw new UsageError('Run "badday init --agent" for the brief, or "badday init --from <OpenAPI file or URL>" for a draft config.')
+  if (!from) throw new UsageError('Run "badday init --agent" for the brief, "badday init --skill" for the Claude Code skill, or "badday init --from <OpenAPI file or URL>" for a draft config.')
   const baseUrl = text(flags, '--base-url') ?? (/^https?:\/\//.test(from) ? new URL(from).origin : 'http://localhost:3000')
   let raw: string
   if (/^https?:\/\//.test(from)) {

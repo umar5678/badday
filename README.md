@@ -16,6 +16,22 @@ BROKEN      A customer who double-clicks "Pay" is charged twice.
             20 orders.
 ```
 
+## Hand it to your coding agent
+
+Most people never type a badday command. Start your backend, then paste this into Claude Code, Cursor or any other coding agent:
+
+```
+Run `npx badday init --agent` and follow the brief it prints. Write badday.config.json
+for this backend, run `npx badday validate` until it reports no problem, then run
+`npx badday run --json`. For each check that fails, read its evidence and fixPrompt and
+fix the backend, not the config. Run it again until nothing fails, then tell me which
+checks were not tested and what each one needs.
+```
+
+The agent reads your routes and auth, writes the config and fixes what breaks. badday refuses any host that is not on your machine, so the agent cannot point it at production by accident.
+
+If you use Claude Code, `npx badday init --skill` writes a skill to `.claude/skills/badday/`. After that, "test this backend with badday" is enough.
+
 badday is a command-line tool. You point it at a running HTTP backend. It sends the traffic that breaks backends in production, then reports which promises the backend broke, with the requests and responses as evidence. It never reads your code, so it works against Express, Django, Rails, Go or anything else that speaks HTTP.
 
 ## What it checks
@@ -80,6 +96,8 @@ npx badday init --agent
 ```
 
 This prints a brief with the loop, the place to look for routes and auth, every config field and the shape of the output. The loop is short: write `badday.config.json`, run `npx badday validate` until it reports no problem, then run `npx badday run --json`. `validate` names the path, the problem and the fix for each error.
+
+`npx badday init --skill` writes the same procedure as a Claude Code skill to `.claude/skills/badday/SKILL.md`, so later sessions find it without a prompt.
 
 ### You are a developer
 
