@@ -1,5 +1,7 @@
 # badday
 
+[![test](https://github.com/umar5678/badday/actions/workflows/test.yml/badge.svg)](https://github.com/umar5678/badday/actions/workflows/test.yml) [![npm](https://img.shields.io/npm/v/badday)](https://www.npmjs.com/package/badday)
+
 Give your backend a bad day before production does.
 
 Find out if your backend double-charges, leaks another user's data or falls over on a bad request, before a customer does.
