@@ -52,6 +52,7 @@ If a person can use the app in a browser or an API client, \`npx badday record -
 4. Start the backend, if it does not run.
 5. Run \`npx badday run --json\`.
 6. For each check with the verdict \`fail\`, read its \`summary\`, \`evidence\` and \`fixPrompt\`. Fix the backend. Run step 5 again.
+7. Give the person the path in \`report\`. That file is the HTML report, with every request, every response and the standards tabs. Tell the person which checks have the verdict \`not-configured\`, and what each one needs.
 
 ## Where to look
 
@@ -95,7 +96,7 @@ Describe the backend as it is. Read one real create response and one real list r
 
 ## The result of \`run --json\`
 
-One JSON document on stdout. \`checks\` is a list. Each check has:
+One JSON document on stdout. \`report\` is the absolute path of the HTML report that the run wrote, \`badday-report.html\` in the current folder if \`--html <file>\` is absent. \`report\` is \`null\` if you pass \`--no-html\`. \`checks\` is a list. Each check has:
 
 - \`id\`, \`name\` and \`pack\`
 - \`verdict\`: \`pass\`, \`fail\`, \`warning\` or \`not-configured\`

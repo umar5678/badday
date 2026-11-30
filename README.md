@@ -24,8 +24,8 @@ Most people never type a badday command. Start your backend, then paste this int
 Run `npx badday init --agent` and follow the brief it prints. Write badday.config.json
 for this backend, run `npx badday validate` until it reports no problem, then run
 `npx badday run --json`. For each check that fails, read its evidence and fixPrompt and
-fix the backend, not the config. Run it again until nothing fails, then tell me which
-checks were not tested and what each one needs.
+fix the backend, not the config. Run it again until nothing fails. Then give me the path
+in the report field, and tell me which checks were not tested and what each one needs.
 ```
 
 The agent reads your routes and auth, writes the config and fixes what breaks. badday refuses any host that is not on your machine, so the agent cannot point it at production by accident.
@@ -189,7 +189,7 @@ npx badday run --json                       # one JSON document, for CI and agen
 npx badday init --from openapi.json         # draft a config from an OpenAPI file or URL
 ```
 
-`run` also writes `badday-report.html`, one self-contained file with every request and response. `--no-html` turns that off.
+`run` also writes `badday-report.html`, one self-contained file with every request and response, and `--json` too. The JSON names the file in its `report` field. `--html <file>` writes it somewhere else, and `--no-html` turns it off.
 
 Exit code 0 means no check failed, 1 means a check failed, and 2 means the config or the target was not usable.
 

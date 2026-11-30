@@ -120,9 +120,9 @@ async function execute(config: Config, flags: Args['flags'], target: string, all
     checks, allowRemote, only: names(flags, '--only'), skip: names(flags, '--skip'),
     onPlan: plan => { if (!json) console.log(`Running ${plan.checks} ${plan.checks === 1 ? 'check' : 'checks'} against ${target}. They create at most ${plan.records} records.\n`) },
   })
-  const htmlFile = flags['--no-html'] || (json && !flags['--html']) ? null : resolve(text(flags, '--html') ?? 'badday-report.html')
+  const htmlFile = flags['--no-html'] ? null : resolve(text(flags, '--html') ?? 'badday-report.html')
   if (htmlFile) writeFileSync(htmlFile, renderHtml(result))
-  if (json) console.log(JSON.stringify(result, null, 2))
+  if (json) console.log(JSON.stringify({ report: htmlFile, ...result }, null, 2))
   else {
     process.stdout.write(renderTerminal(result, { color: process.stdout.isTTY && !process.env.NO_COLOR, width: process.stdout.columns, detail: !!flags['--detail'] }))
     if (htmlFile) console.log(`\nThe full report, with every request and a fix prompt for each failure: ${htmlFile}`)
