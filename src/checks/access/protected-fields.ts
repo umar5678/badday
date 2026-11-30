@@ -45,7 +45,7 @@ export const protectedFields: Check = {
       const updated = await client.send({ actor: owner, method: resource.update.method, path: withId(resource.update.path, honest.id), body: withFields(resource, resource.update.body, attack) })
       let doc: unknown = ok(updated) ? recordOf(ctx, updated.response!.body) : null
       if (resource.get) {
-        const read = await client.send({ actor: owner, method: 'GET', path: withId(resource.get, honest.id), note: `${owner} reads the record after the update` })
+        const read = await client.send({ actor: owner, method: 'GET', path: withId(resource.get, honest.id), note: `${cap(owner)} reads the record after the update` })
         // A record that vanished from its owner's view has a new owner.
         doc = ok(read) ? recordOf(ctx, read.response!.body) : doc
       }

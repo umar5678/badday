@@ -51,8 +51,9 @@ If a person can use the app in a browser or an API client, \`npx badday record -
 3. Run \`npx badday validate\`. Each problem it prints has a path, a problem and a fix. Correct the file and run the command again, until it prints no problem.
 4. Start the backend, if it does not run.
 5. Run \`npx badday run --json\`.
-6. For each check with the verdict \`fail\`, read its \`summary\`, \`evidence\` and \`fixPrompt\`. Fix the backend. Run step 5 again.
-7. Give the person the path in \`report\`. That file is the HTML report, with every request, every response and the standards tabs. Tell the person which checks have the verdict \`not-configured\`, and what each one needs.
+6. Show the person the path in \`report\`. That file is the HTML report, with every request, every response and the standards tabs. Show the title of each check with the verdict \`fail\`, and the summary of each check with the verdict \`not-configured\`.
+7. Ask the person which failures to fix. Do not change the backend before the person answers.
+8. For each failure that the person picks, read its \`summary\`, \`facts\` and \`fixPrompt\`. Fix the backend, not the config. Run step 5 again.
 
 ## Where to look
 
@@ -96,16 +97,16 @@ Describe the backend as it is. Read one real create response and one real list r
 
 ## The result of \`run --json\`
 
-One JSON document on stdout. \`report\` is the absolute path of the HTML report that the run wrote, \`badday-report.html\` in the current folder if \`--html <file>\` is absent. \`report\` is \`null\` if you pass \`--no-html\`. \`checks\` is a list. Each check has:
+One JSON document on stdout. It holds no requests and no responses, so you can read all of it. \`--json-full\` adds them, under \`evidence.exchanges\`, with credentials replaced by \`[redacted]\`. \`report\` is the absolute path of the HTML report that the run wrote, \`badday-report.html\` in the current folder if \`--html <file>\` is absent. \`report\` is \`null\` if you pass \`--no-html\`. \`checks\` is a list. Each check has:
 
-- \`id\`, \`name\` and \`pack\`
+- \`id\` and \`pack\`
 - \`verdict\`: \`pass\`, \`fail\`, \`warning\` or \`not-configured\`
 - \`title\`: the result in one sentence
 - \`summary\`: what badday sent and what the backend did
-- \`evidence.facts\`: what a correct backend does, against what this one did
-- \`evidence.exchanges\`: each request and its response, with credentials replaced by \`[redacted]\`
+- \`facts\`: what a correct backend does, against what this one did
 - \`fixPrompt\`: on a failure, the defect and the standard remedy
-- \`controls\`: the controls of HIPAA, GDPR, PCI DSS, SOC 2 and the OWASP API Top 10 that the check gives evidence for. This mapping is a draft, written by developers. It is not a compliance assessment.
+
+\`counts\` gives the number of checks for each verdict. A \`warning\` means that badday could not tell. One cause is a rate limit: if the backend answers 429, raise the limit for the test run.
 
 A \`not-configured\` check did not run. Its \`summary\` says what to add to the config.
 

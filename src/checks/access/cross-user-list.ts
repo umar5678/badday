@@ -18,11 +18,11 @@ export const crossUserList: Check = {
     const { resource, owner } = ctx
     const other = ctx.other!
     const mine = await createMany(ctx, owner, COUNT)
-    const listed = await listAll(ctx, other, { note: `${other} reads the list` })
+    const listed = await listAll(ctx, other, { note: `${cap(other)} reads the list` })
     const leaked = mine.filter(id => listed.has(id))
 
     const story = `${cap(owner)} created ${COUNT} ${resource.name}. ${cap(other)} read the whole list.`
-    const facts = [{ label: `${cap(resource.name)} of ${owner} in the list of ${other}`, expected: '0', actual: String(leaked.length) }]
+    const facts = [{ label: `${cap(resource.name)} of ${cap(owner)} in the list of ${cap(other)}`, expected: '0', actual: String(leaked.length) }]
     if (leaked.length) {
       return {
         verdict: 'fail', facts,

@@ -48,7 +48,9 @@ Options for run and demo:
   --only <names>          run only these checks or packs, separated by commas
   --skip <names>          leave these checks or packs out
   --detail                print the requests and responses of each failure
-  --json                  print the result as one JSON document
+  --json                  print the result as one compact JSON document: each verdict, its facts and
+                          its fix prompt. The requests and responses stay in the HTML report
+  --json-full             print the full result, with every request and response, for CI and archives
   --html <file>           where to write the HTML report. badday-report.html if absent
   --no-html               write no HTML report
   --i-own-this-server <hostname>
@@ -59,6 +61,7 @@ Exit codes: 0 no check failed, 1 a check failed, 2 the config or the target is n
 `
 
 const VALUE_FLAGS = ['--config', '--only', '--skip', '--html', '--from', '--i-own-this-server', '--base-url', '--target', '--port', '--har', '--out']
+const SWITCHES = ['--agent', '--detail', '--fixed', '--force', '--help', '--json', '--json-full', '--no-html', '--no-probe', '--skill', '--version']
 
 interface Args { command: string | undefined; flags: Record<string, string | true> }
 
@@ -73,6 +76,7 @@ function parse(argv: string[]): Args {
       continue
     }
     const [name, inline] = arg.split(/=(.*)/s)
+    if (!VALUE_FLAGS.includes(name) && !SWITCHES.includes(name)) throw new UsageError(`badday has no option "${name}". Run badday help for the options.`)
     if (inline !== undefined) flags[name] = inline
     else if (VALUE_FLAGS.includes(name) && argv[i + 1] !== undefined && !argv[i + 1].startsWith('--')) flags[name] = argv[++i]
     else flags[name] = true
@@ -114,15 +118,29 @@ async function confirmRemote(config: Config, flags: Args['flags']): Promise<bool
   return true
 }
 
+/** What an agent needs to act on a run. The requests and responses stay in the HTML report and in --json-full. */
+function compact(result: Result, report: string | null) {
+  const count = (verdict: string) => result.checks.filter(c => c.verdict === verdict).length
+  return {
+    report, tool: result.tool, target: result.target, durationMs: result.durationMs, records: result.records,
+    counts: { fail: count('fail'), warning: count('warning'), 'not-configured': count('not-configured'), pass: count('pass') },
+    checks: result.checks.map(c => ({
+      id: c.id, pack: c.pack, verdict: c.verdict, title: c.title, summary: c.summary,
+      facts: c.evidence?.facts.length ? c.evidence.facts : undefined, fixPrompt: c.fixPrompt,
+    })),
+  }
+}
+
 async function execute(config: Config, flags: Args['flags'], target: string, allowRemote: boolean): Promise<number> {
-  const json = !!flags['--json']
+  const full = !!flags['--json-full']
+  const json = full || !!flags['--json']
   const result: Result = await run(config, {
     checks, allowRemote, only: names(flags, '--only'), skip: names(flags, '--skip'),
     onPlan: plan => { if (!json) console.log(`Running ${plan.checks} ${plan.checks === 1 ? 'check' : 'checks'} against ${target}. They create at most ${plan.records} records.\n`) },
   })
   const htmlFile = flags['--no-html'] ? null : resolve(text(flags, '--html') ?? 'badday-report.html')
   if (htmlFile) writeFileSync(htmlFile, renderHtml(result))
-  if (json) console.log(JSON.stringify({ report: htmlFile, ...result }, null, 2))
+  if (json) console.log(JSON.stringify(full ? { report: htmlFile, ...result } : compact(result, htmlFile), null, 2))
   else {
     process.stdout.write(renderTerminal(result, { color: process.stdout.isTTY && !process.env.NO_COLOR, width: process.stdout.columns, detail: !!flags['--detail'] }))
     if (htmlFile) console.log(`\nThe full report, with every request and a fix prompt for each failure: ${htmlFile}`)

@@ -27,17 +27,17 @@ export const cursorCrossUser: Check = {
     const sent = await ctx.client.send({ actor: other, method: 'GET', path: listPath(spec, params) })
     const rows = pageOf(sent, spec, resource.name)?.rows ?? []
     const leaked = rows.map(row => idOf(ctx, row)).filter(id => id && real.ids.includes(id))
-    sent.note = leaked.length ? `${other} sends the cursor of ${owner} and gets ${leaked.join(', ')}` : `${other} sends the cursor of ${owner}, answered ${statusOf(sent)}`
+    sent.note = leaked.length ? `${cap(other)} sends the cursor of ${cap(owner)} and gets ${leaked.join(', ')}` : `${cap(other)} sends the cursor of ${cap(owner)}, answered ${statusOf(sent)}`
 
     const story = `${cap(owner)} created 3 ${resource.name} and read a page, which came with a cursor. ${cap(other)} sent that cursor.`
-    const facts = [{ label: `Records of ${owner} in the page ${other} got`, expected: '0', actual: String(leaked.length) }]
+    const facts = [{ label: `Records of ${cap(owner)} in the page ${cap(other)} got`, expected: '0', actual: String(leaked.length) }]
     if (leaked.length) {
       return {
         verdict: 'fail', facts,
-        summary: `${story} The page held ${leaked.length} of the ${resource.name} of ${owner}.`,
+        summary: `${story} The page held ${leaked.length} of the ${resource.name} of ${cap(owner)}.`,
         fixPrompt: `My list route GET ${spec.path} trusts what is inside the page cursor. A test took a cursor from one user and sent it as a second user, and the page held the first user's ${resource.name}.\n\nThe cursor must hold a position only, such as the last id or timestamp. Filter every page by the user id of the verified session, never by anything inside the cursor. If the cursor must carry more, sign it and reject one whose signature fails.`,
       }
     }
-    return { verdict: 'pass', facts, summary: `${story} The page held none of the ${resource.name} of ${owner}.` }
+    return { verdict: 'pass', facts, summary: `${story} The page held none of the ${resource.name} of ${cap(owner)}.` }
   },
 }

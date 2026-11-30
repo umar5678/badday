@@ -18,13 +18,13 @@ export const crossUserDelete: Check = {
     const remove = resource.remove!
     const record = await createOne(ctx, owner)
     const sent = await ctx.client.send({ actor: other, method: remove.method, path: withId(remove.path, record.id) })
-    sent.note = ok(sent) ? `${other} deletes the ${resource.singular} of ${owner}` : `${other} is refused with ${statusOf(sent)}`
-    const gone = resource.get ? !(await readAs(ctx, owner, record.id, `${owner} looks for it afterwards`)) : false
+    sent.note = ok(sent) ? `${cap(other)} deletes the ${resource.singular} of ${cap(owner)}` : `${cap(other)} is refused with ${statusOf(sent)}`
+    const gone = resource.get ? !(await readAs(ctx, owner, record.id, `${cap(owner)} looks for it afterwards`)) : false
 
     const story = `${cap(owner)} created ${an(resource.singular)}. ${cap(other)} sent a delete for it.`
     const facts = [
-      { label: `The answer to the delete by ${other}`, expected: '403 or 404', actual: statusOf(sent) },
-      ...(resource.get ? [{ label: `The ${resource.singular}, when ${owner} looks for it afterwards`, expected: 'still there', actual: gone ? 'gone' : 'still there' }] : []),
+      { label: `The answer to the delete by ${cap(other)}`, expected: '403 or 404', actual: statusOf(sent) },
+      ...(resource.get ? [{ label: `The ${resource.singular}, when ${cap(owner)} looks for it afterwards`, expected: 'still there', actual: gone ? 'gone' : 'still there' }] : []),
     ]
     if (ok(sent) || gone) {
       return {

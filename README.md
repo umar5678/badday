@@ -16,6 +16,10 @@ BROKEN      A customer who double-clicks "Pay" is charged twice.
             20 orders.
 ```
 
+Each run also writes `badday-report.html`, one file with every request, every response and a fix prompt for each failure. This is the report of `npx badday demo`:
+
+![The badday report of the demo shop: 31 promises broken, 0 kept, one card per pack and one card per broken promise](https://raw.githubusercontent.com/umar5678/badday/main/docs/report.png)
+
 ## Hand it to your coding agent
 
 Most people never type a badday command. Start your backend, then paste this into Claude Code, Cursor or any other coding agent:
@@ -23,12 +27,12 @@ Most people never type a badday command. Start your backend, then paste this int
 ```
 Run `npx badday init --agent` and follow the brief it prints. Write badday.config.json
 for this backend, run `npx badday validate` until it reports no problem, then run
-`npx badday run --json`. For each check that fails, read its evidence and fixPrompt and
-fix the backend, not the config. Run it again until nothing fails. Then give me the path
-in the report field, and tell me which checks were not tested and what each one needs.
+`npx badday run --json` once. Show me the path of the report, the checks that failed,
+and the checks that were not tested with what each one needs. Do not change any code
+yet. I will tell you which failures to fix.
 ```
 
-The agent reads your routes and auth, writes the config and fixes what breaks. badday refuses any host that is not on your machine, so the agent cannot point it at production by accident.
+The agent reads your routes and auth, writes the config, runs the checks and shows you what broke. It changes your code only for the failures you pick, and fixes the backend, never the config. badday refuses any host that is not on your machine, so the agent cannot point it at production by accident.
 
 If you use Claude Code, `npx badday init --skill` writes a skill to `.claude/skills/badday/`. After that, "test this backend with badday" is enough.
 
@@ -95,7 +99,7 @@ Each failure comes with a fix prompt: a paragraph that names the defect, the evi
 npx badday init --agent
 ```
 
-This prints a brief with the loop, the place to look for routes and auth, every config field and the shape of the output. The loop is short: write `badday.config.json`, run `npx badday validate` until it reports no problem, then run `npx badday run --json`. `validate` names the path, the problem and the fix for each error.
+This prints a brief with the loop, the place to look for routes and auth, every config field and the shape of the output. The loop is short: write `badday.config.json`, run `npx badday validate` until it reports no problem, run `npx badday run --json`, show the person the report, and fix only the failures the person picks. `validate` names the path, the problem and the fix for each error.
 
 `npx badday init --skill` writes the same procedure as a Claude Code skill to `.claude/skills/badday/SKILL.md`, so later sessions find it without a prompt.
 
@@ -185,11 +189,12 @@ npx badday run                              # every check
 npx badday run --only replay,cross-user-read
 npx badday run --skip webhooks
 npx badday run --detail                     # print the requests of each failure
-npx badday run --json                       # one JSON document, for CI and agents
+npx badday run --json                       # verdicts, facts and fix prompts, for agents
+npx badday run --json-full                  # the same with every request and response, for CI
 npx badday init --from openapi.json         # draft a config from an OpenAPI file or URL
 ```
 
-`run` also writes `badday-report.html`, one self-contained file with every request and response, and `--json` too. The JSON names the file in its `report` field. `--html <file>` writes it somewhere else, and `--no-html` turns it off.
+`run` also writes `badday-report.html`, one self-contained file with every request and response, and `--json` too. The JSON names the file in its `report` field. `--json` leaves the requests and responses out, so an agent can read the result in one go. They stay in the report and in `--json-full`. `--html <file>` writes it somewhere else, and `--no-html` turns it off.
 
 Exit code 0 means no check failed, 1 means a check failed, and 2 means the config or the target was not usable.
 

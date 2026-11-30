@@ -9,8 +9,9 @@ badday is a CLI that tests a live HTTP backend for broken promises. This file te
 3. Run `npx badday validate`. If it prints a problem, correct the config and run the command again.
 4. Start the backend.
 5. Run `npx badday run --json`.
-6. If a check has the verdict `fail`, read its `fixPrompt` and its `evidence`. Fix the backend. Run step 5 again.
-7. Give the person the path in the `report` field of the JSON. That file is the HTML report of the last run.
+6. Give the person the path in the `report` field of the JSON. That file is the HTML report of the run.
+7. Show the person each check with the verdict `fail`. Ask the person which failures to fix. Do not change the backend before the person answers.
+8. For each failure that the person picks, read its `fixPrompt` and its `facts`. Fix the backend. Run step 5 again.
 
 Exit code 0 means that no check failed. Exit code 1 means that a check failed. Exit code 2 means that the config or the target is not usable.
 

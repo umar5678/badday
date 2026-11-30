@@ -17,10 +17,10 @@ export const crossUserRead: Check = {
     const other = ctx.other!
     const record = await createOne(ctx, owner)
     const sent = await ctx.client.send({ actor: other, method: 'GET', path: withId(resource.get!, record.id) })
-    sent.note = ok(sent) ? `${other} reads the ${resource.singular} of ${owner}` : `${other} is refused with ${statusOf(sent)}`
+    sent.note = ok(sent) ? `${cap(other)} reads the ${resource.singular} of ${cap(owner)}` : `${cap(other)} is refused with ${statusOf(sent)}`
 
     const story = `${cap(owner)} created ${an(resource.singular)}. ${cap(other)} asked for it by its id.`
-    const facts = [{ label: `${cap(other)} reads ${an(resource.singular)} of ${owner}`, expected: '403 or 404', actual: ok(sent) ? `${statusOf(sent)}, with the ${resource.singular}` : statusOf(sent) }]
+    const facts = [{ label: `${cap(other)} reads ${an(resource.singular)} of ${cap(owner)}`, expected: '403 or 404', actual: ok(sent) ? `${statusOf(sent)}, with the ${resource.singular}` : statusOf(sent) }]
     if (ok(sent)) {
       return {
         verdict: 'fail', facts,

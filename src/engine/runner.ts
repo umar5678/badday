@@ -73,7 +73,15 @@ async function runOne({ check, resource, webhook }: Job, model: Model, marker: s
   }
   let result: CheckResult
   try {
-    const outcome = await check.run(ctx)
+    let outcome = await check.run(ctx)
+    // A 429 is a rate limiter, not a refusal. A pass that met one may only have been throttled.
+    const limited = client.exchanges.filter(x => x.response?.status === 429).length
+    if (outcome.verdict === 'pass' && limited) {
+      outcome = {
+        ...outcome, verdict: 'warning', title: `We could not tell ${check.question}, because your app limited our request rate.`,
+        summary: `${outcome.summary} Your app answered ${limited} of these requests with 429 Too Many Requests, so a refusal here may only mean we were throttled. Raise the rate limit for the test run and run this check again.`,
+      }
+    }
     const title = outcome.title ?? (outcome.verdict === 'pass' ? check.promise : outcome.verdict === 'fail' ? check.consequence : outcome.verdict === 'warning' ? `We could not tell ${check.question}.` : `We could not test ${check.question}.`)
     result = {
       ...base, verdict: outcome.verdict, title: named(title, resource), summary: outcome.summary, fixPrompt: outcome.fixPrompt,

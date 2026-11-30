@@ -15,10 +15,11 @@ badday sends requests to a live backend and reports the promises that the backen
 4. Run `npx badday validate`. If it prints a problem, apply the fix it names and run the command again.
 5. Start the backend, if it does not run.
 6. Run `npx badday run --json`.
-7. For each check with the verdict `fail`, read `summary`, `evidence` and `fixPrompt`. Fix the backend.
-8. Run step 6 again, until no check has the verdict `fail`.
-9. Give the user the path in the `report` field of the JSON. That file is the HTML report of the last run.
-10. Tell the user which checks have the verdict `not-configured`, and what each one needs.
+7. Give the user the path in the `report` field of the JSON. That file is the HTML report of the run.
+8. Show the user the title of each check with the verdict `fail`, and the summary of each check with the verdict `not-configured`.
+9. Ask the user which failures to fix. Do not change the backend before the user answers.
+10. For each failure that the user picks, read `summary`, `facts` and `fixPrompt`. Fix the backend.
+11. Run step 6 again. Show the user the new report.
 
 ## Rules
 
