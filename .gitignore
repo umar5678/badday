@@ -17,7 +17,7 @@ dist/
 targets/candidate-findings.md
 # Research notes that hold the results of projects not vulnerable on purpose.
 targets/RESEARCH.md
-# Targets that are not vulnerable on purpose. Private until their maintainers answer.
+# Targets that wait on their maintainers are listed in .git/info/exclude, so their names stay off GitHub.
 # What a recording writes. The learned config holds the tokens of the test users.
 targets/*/learned.config.json
 targets/*/record.log
