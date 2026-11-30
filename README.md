@@ -236,8 +236,6 @@ Every config below was written by `badday record` from a scripted user session. 
 
 The other 24 checks report "not tested" there. VAmPI has no idempotency key, no webhook, no update or delete for books and no paging, and its other planted defects, such as SQL injection, are outside what badday tests. That is one catch, and the one the two instances differ in.
 
-badday also ran this way on five projects that are not vulnerable on purpose. Their results go to the maintainers first and are not listed here.
-
 ## Limits of version 0.1
 
 - `badday record` learns resources that have a create route and at least one more route on the same path. It does not learn webhooks, and it stores the tokens it saw, which expire.
